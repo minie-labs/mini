@@ -195,6 +195,12 @@ const tabContextMenu = {
         label: l('siteMenuCopyAddress'),
         enabled: !!tab.url,
         click: () => ipc.send('clipboardWriteItem', { 'text/plain': address })
+      },
+      {
+        label: l('qrCodeCreate'),
+        enabled: require('qrCode.js').can(address),
+        // after this menu has gone
+        click: () => setTimeout(() => require('qrCode.js').forTab(tabId, x, y), 0)
       }
     ]
     if (window.platformType === 'mac') {

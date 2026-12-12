@@ -97,6 +97,13 @@ const webviewMenu = {
         }
       })
 
+      if (require('qrCode.js').can(link)) {
+        linkActions.push({
+          label: l('qrCodeForLink'),
+          click: () => setTimeout(() => require('qrCode.js').show(link), 0)
+        })
+      }
+
       linkActions.push({
         label: l('saveLinkAs'),
         click: function () {
@@ -270,6 +277,14 @@ const webviewMenu = {
         }
       }
     ]
+
+    // Create QR Code for This Page: on the page itself, not a link or a picture on it
+    if (!link && !mediaURL && require('qrCode.js').can(currentTab.url)) {
+      navigationActions.push({
+        label: l('qrCodeForPage'),
+        click: () => setTimeout(() => require('qrCode.js').forTab(currentTab.id), 0)
+      })
+    }
 
     menuSections.push(navigationActions)
 
