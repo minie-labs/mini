@@ -1,6 +1,7 @@
 const fs = require('fs')
 const path = require('path')
 const { execSync, execFileSync } = require('child_process')
+const signInsideOut = require('./signMac.js')
 const archiver = require('archiver')
 const builder = require('electron-builder')
 const Arch = builder.Arch
@@ -87,12 +88,15 @@ require('./createPackage.js')('mac', { arch: toArch(platform) }).then(function (
   // signed ad hoc, both: Apple Silicon won't run Mini otherwise, and the updater (main/miniUpdater.js) takes
   // only a Mini whose signature holds up
   // (with --sign, your certificate instead: see signingIdentity)
-  // with a certificate, also the hardened runtime, Apple's timestamp and what Mini may do under it
-  // (resources/entitlements.mac.plist): all three notarization requires
+  // with a certificate, every piece of code signed on its own (signInsideOut), with the hardened runtime,
+  // Apple's timestamp and what Mini may do under it (resources/entitlements.mac.plist): all that notarization requires
   const identity = signed ? signingIdentity() : '-'
   const app = JSON.stringify(packagePath + '/Mini.app')
-  const hardened = signed ? ' --options runtime --timestamp --entitlements ' + JSON.stringify(path.resolve('resources/entitlements.mac.plist')) : ''
-  execSync('codesign -s ' + JSON.stringify(identity) + ' -a ' + (platform === 'arm64' ? 'arm64' : 'x86_64') + ' -f --deep' + hardened + ' ' + app, { stdio: 'inherit' })
+  if (signed) {
+    signInsideOut(path.join(packagePath, 'Mini.app'), identity)
+  } else {
+    execSync('codesign -s ' + JSON.stringify(identity) + ' -a ' + (platform === 'arm64' ? 'arm64' : 'x86_64') + ' -f --deep ' + app, { stdio: 'inherit' })
+  }
   if (signed) {
     execSync('codesign --verify --deep --strict ' + app, { stdio: 'inherit' })
     console.log('signed: ' + packagePath + '/Mini.app')
