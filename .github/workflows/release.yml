@@ -202,7 +202,9 @@ jobs:
       run: |
         awk -v v="${GITHUB_REF_NAME#v}" '
           /^## / { if (found) exit; if (index($0, v) || $0 ~ /Unreleased/) { found = 1; next } }
-          found { print }
+          # not Settings › What's New's own groups (scripts/buildWhatsNew.js): its icons and setting keys
+          found && /^### / { skip = ($0 ~ /^### (Highlights|New Settings|Also New)$/) }
+          found && !skip { print }
         ' CHANGELOG.md > notes.md
         test -s notes.md || echo "Mini ${GITHUB_REF_NAME}" > notes.md
     - name: publish the release

@@ -10,6 +10,24 @@ Search's. What Mini had at its first version is listed by area under **Mini 1.0*
 
 ## Mini 0.1.0-rc.10 (12 December 2026)
 
+### Highlights
+
+- `carbon:document` **PDFs from your computer**: Open one from Finder or a file:// address and it's in Mini's PDF viewer, where it used to make Mini quit.
+- `carbon:security` **Private windows stay private**: Every new task in a private window is private, and New Task is greyed out there.
+- `carbon:information` **Easier to read dialogs**: Wider, with what they say a little softer than their heading, in two or three lines.
+
+### New Settings
+
+- `carbon:image` privateFavicons **Show site icons in private tabs**: The site's icon instead of its letter, fetched through the private tab and kept only in memory.
+
+### Also New
+
+- Chinese, Japanese and Korean text shows in PDFs whose fonts don't come with it.
+- A PDF from this computer is named in its tab as its file is.
+- Closing a private task says its cookies and sign-ins are erased, not that your history stays.
+- A new empty tab or window always has the cursor in the address field.
+- In dark mode, Esc in a new private tab no longer turns the page grey.
+
 ### Added
 
 - Settings > Privacy > Show site icons in private tabs. Off, as before, a private tab shows the site's letter. On,
@@ -40,6 +58,21 @@ Search's. What Mini had at its first version is listed by area under **Mini 1.0*
   tab page took the keyboard as it loaded, so the field was open but what you typed went nowhere.
 
 ## Mini 0.1.0-rc.9 (12 December 2026)
+
+### Highlights
+
+- `carbon:view-off` **Private windows and tasks**: New Private Window (⌥⇧⌘N) and New Private Task: no history, and their sign-ins erased when they close.
+- `carbon:application` **Open in Tiny Window**: A page alone in a window of its own, from a tab's menu, and back to its tab with ⌘O.
+- `carbon:download` **Downloads say so**: At the foot of the page: downloading, then saved with Show in Finder, or failed.
+
+### Also New
+
+- Mini has a new icon: a fox's head, light and dark.
+- The Mac disk image is about a quarter smaller to download.
+- Showing or exporting saved passwords asks for Touch ID or the Mac's password every time.
+- Tabs take less memory.
+- An image shown on its own has a close button, and Esc goes back.
+- JPEG 2000 pictures in scanned PDFs are drawn, where they were blank.
 
 ### Added
 

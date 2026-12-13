@@ -101,6 +101,11 @@ function buildWhatsNew () {
     build: require('./buildNumber.js')(),
     releases: parse(markdown)
   }
+  // without these groups, Settings › What's New shows only a line for the version
+  const newest = data.releases.find(r => r.groups.length || r.highlights.length)
+  if (newest && !newest.highlights.length && !newest.also.length) {
+    console.warn('CHANGELOG.md: ' + newest.title + ' has no Highlights or Also New: Settings › What\'s New shows only its summary line')
+  }
   return writeIfChanged(outFile, JSON.stringify(data, null, 1))
 }
 
