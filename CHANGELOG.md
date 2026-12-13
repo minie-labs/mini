@@ -37,6 +37,16 @@ Search's. What Mini had at its first version is listed by area under **Mini 1.0*
 - A QR code's Copy puts its picture on the clipboard; Download saves it as a PNG (qrcode_github.com.png), in
   Downloads unless another folder is chosen. Esc, the × or a click outside the card closes it.
 
+### Changed
+
+- The bookmarks button is filled while the page you're on is bookmarked, as the popover's Remove This Page shows
+  it: following the tab you're on, where it goes, and bookmarks added or removed anywhere.
+
+### Fixed
+
+- Deleting a bookmark from the editor under the address field's star removes it. The star emptied, but the page
+  stayed bookmarked.
+
 ## Mini 0.1.0-rc.10 (12 December 2026)
 
 ### Highlights

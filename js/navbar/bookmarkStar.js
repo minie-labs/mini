@@ -42,7 +42,8 @@ const bookmarkStar = {
       searchbarPlugins.getContainer('simpleBookmarkTagInput').appendChild(editorInsertionPoint)
       bookmarkEditor.show(url, editorInsertionPoint, function (newBookmark) {
         if (!newBookmark) {
-          // bookmark was deleted
+          // the editor's delete: the bookmark goes (it only emptied the star before, and stayed kept)
+          bookmarks.remove(url)
           star.classList.add('carbon:star')
           star.classList.remove('carbon:star-filled')
           star.setAttribute('aria-pressed', false)
