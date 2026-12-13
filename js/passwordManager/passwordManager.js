@@ -93,6 +93,23 @@ const PasswordManagers = {
     const password = await manager.getPassword(login.domain, login.username)
     return password == null ? null : { ...login, password }
   },
+  /*
+  The username sent on a two-step sign-in's first step (Google, Microsoft, Apple: the email, then the
+  password on a page of its own), kept for the tab and the site for ten minutes: the password step is
+  offered that login first, and a password saved there is saved under it.
+  */
+  recentUsernames: new Map(), // tab -> { site, username, at }
+  rememberUsername: function (tab, url, username) {
+    if (!username) return
+    PasswordManagers.recentUsernames.set(tab, { site: passwordUrlUtils.siteOf(url.hostname), username, at: Date.now() })
+  },
+  recentUsername: function (tab, url) {
+    const kept = PasswordManagers.recentUsernames.get(tab)
+    if (!kept || kept.site !== passwordUrlUtils.siteOf(url.hostname) || Date.now() - kept.at > 10 * 60 * 1000) {
+      return ''
+    }
+    return kept.username
+  },
   initialize: function () {
     // Called when page preload script detects a form with username and password.
     webviews.bindIPC('password-autofill', function (tab, args, frameId, frameURL) {
@@ -144,8 +161,9 @@ const PasswordManagers = {
           try {
             let logins = await manager.getLogins(passwordDomain)
             if (logins === null) {
-              // which there are isn't known without reading the keychain: not for a page loading, only when asked
-              if (automatic) return
+              // which there are isn't known without reading the keychain, once (it's written down beside it
+              // from then on, main/keychainService.js): read now, or a profile's first login pages are offered
+              // nothing until a login is filled by hand
               logins = (await manager.getSuggestions(passwordDomain)).map(({ password, ...login }) => login)
             }
             // the key or the shortcut, and one login: filled straight away
@@ -207,10 +225,24 @@ const PasswordManagers = {
       }
     })
 
-    webviews.bindIPC('password-autofill-check', function (tab, args, frameId) {
+    webviews.bindIPC('password-autofill-check', function (tab, args, frameId, frameURL) {
       if (PasswordManagers.getActivePasswordManager()) {
-        webviews.callAsync(tab, 'sendToFrame', [frameId, 'password-autofill-enabled'])
+        let username = ''
+        try {
+          username = PasswordManagers.recentUsername(tab, new URL(frameURL))
+        } catch (e) {}
+        webviews.callAsync(tab, 'sendToFrame', [frameId, 'password-autofill-enabled', { username }])
       }
+    })
+
+    // a two-step sign-in's first step sent: its username kept for the next
+    webviews.bindIPC('password-username-entered', function (tab, args, frameId, frameURL) {
+      try {
+        const url = new URL(frameURL)
+        if (typeof args[0] === 'string' && passwordUrlUtils.urlSupportedForPasswordManagement(url)) {
+          PasswordManagers.rememberUsername(tab, url, args[0].slice(0, 320))
+        }
+      } catch (e) {}
     })
 
     keybindings.defineShortcut('fillPassword', function () {

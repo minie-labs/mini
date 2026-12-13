@@ -63,17 +63,25 @@ const passwordCapture = {
     passwordCapture.setRevealed(passwordCapture.passwordInput.type === 'password')
   },
   handleRecieveCredentials: function (tab, args, frameId, frameURL) {
-    if (args[0][0] !== frameURL) {
-      console.warn(`Received URL ${args[0][0]} did not match frameURL from main process ${frameURL}`)
-      return
-    }
-
     var receivedURL
 
     try {
       receivedURL = new URL(args[0][0])
     } catch (e) {
       console.warn(e)
+      return
+    }
+
+    // the page's word for where it is, held to the frame's own: the same site (a sign-in sent as the page moves
+    // on, or by script that changed the address, still reaches here with the address it was typed on)
+    let frameURLObject
+    try {
+      frameURLObject = new URL(frameURL)
+    } catch (e) {
+      return
+    }
+    if (receivedURL.protocol !== frameURLObject.protocol || passwordUrlUtils.siteOf(receivedURL.hostname) !== passwordUrlUtils.siteOf(frameURLObject.hostname)) {
+      console.warn(`Received URL ${args[0][0]} is not on the frame's site ${frameURL}`)
       return
     }
 
@@ -88,8 +96,12 @@ const passwordCapture = {
       return
     }
 
-    var username = args[0][1] || ''
+    // no username on this step (a two-step sign-in's password page): the one sent on the step before
+    var username = args[0][1] || PasswordManagers.recentUsername(tab, receivedURL) || ''
     var password = args[0][2] || ''
+    if (!password) {
+      return
+    }
 
     PasswordManagers.getConfiguredPasswordManager().then(function (manager) {
       if (!manager || !manager.saveCredential) {

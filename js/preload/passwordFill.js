@@ -1,231 +1,243 @@
 /**
-Logins saved in Mini, offered on the pages they belong to.
+Logins saved in Mini, offered on the pages they belong to, and new ones offered to be saved.
 
-Once a page has a login form (an email or username field and a password field, in the page as it
-loaded or added later, as most sites' own scripts do), its saved logins are looked up ('password-
-autofill', automatic). If there are any, focusing either field shows them in a list under it, as
-Safari does; choosing one fills both fields. Nothing shows when nothing is saved. Mini's own logins come
-without their passwords: the one chosen is asked for then ('password-autofill-fill'), so a page loading never
-reads the keychain (main/keychainService.js).
+Offering. A login field is the page's visible password field, or, on the first step of a sign-in that asks
+for the email first (Google, Microsoft, Apple, Amazon), its visible username field: one marked
+autocomplete="username" or "email", or the text field just before the password, or one named like it
+(identifier, login, email...). Hidden decoys (Google keeps a hidden password field on its email step) don't
+count. Once the page has one, from its first parse on and whenever the page adds or changes fields, the site's
+saved logins are looked up ('password-autofill', automatic); if there are any, focusing or clicking a login
+field lists them under it, as Safari does. Choosing one fills what the step has: the username, the password,
+or both. Mini's own logins come without their passwords: the one chosen is asked for then
+('password-autofill-fill'), so a page loading never reads the keychain (main/keychainService.js).
 
-The key button in a focused login field, and the fill-password shortcut, ask for them too (and may
-unlock a password manager to do so): one saved login is filled straight away, several are listed.
+The key button in a focused login field, and the fill-password shortcut, ask for them too (and may unlock a
+password manager to do so): one saved login is filled straight away, several are listed.
+
+Saving. What's typed into a password field is kept, with the username beside it (or, on a two-step sign-in,
+the one sent on the step before: the browser remembers it for the tab, js/passwordManager/passwordCapture.js).
+It's offered to be saved when the form is sent: a form's submit, Enter in a login field, a click on a submit
+button, or (sites that sign in by script, with a <div> for a button) a click on anything button-like followed
+by the password field going away, the address changing, or the page being left.
+
+Everything here is drawn with DOM calls, never innerHTML: sites that require Trusted Types (Google's) refuse an
+HTML string, and the list never appeared there. And it's all in a scope of its own, so nothing here failing can
+stop the other preload scripts after it (scripts/buildPreload.js puts them in one file).
 */
-
-// "carbon:password"
-
-const getKeyIcon = () => {
-  const keyIcon = '<svg width="22px" height="22px" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15.5 14.5C18.81 14.5 21.5 11.81 21.5 8.5C21.5 5.19 18.81 2.5 15.5 2.5C12.19 2.5 9.5 5.19 9.5 8.5C9.5 9.38 9.69 10.22 10.03 10.97L2.5 18.5V21.5H5.5V19.5H7.5V17.5H9.5L13.03 13.97C13.78 14.31 14.62 14.5 15.5 14.5Z"/><path d="M17.5 6.5L16.5 7.5"/></svg>'
-
-  const keyIconPolicy = trustedTypes.createPolicy('minAutofillTrustedKeyIcon', {
-    createHTML: (string) => string
-  })
-
-  return keyIconPolicy.createHTML(keyIcon)
-}
-
-const keyIcon = getKeyIcon()
-
-// Ref to added unlock button.
-var currentUnlockButton = null
-var currentAutocompleteList = null
-
-// Creates an unlock button element.
-//
-// - input: Input element to 'attach' unlock button to.
-function createUnlockButton (input) {
-  var inputRect = input.getBoundingClientRect()
-
-  // Container.
-  var unlockDiv = document.createElement('div')
-
-  // Style.
-  unlockDiv.style.width = '20px'
-  unlockDiv.style.height = '20px'
-  unlockDiv.style.zIndex = 999999999999999
-
-  // Position: at the field's end, and kept there. The page can move or resize under it (the window, or Mini's
-  // tab column shown or hidden, scrolling, the page's own layout changing); placed once, it was left behind
-  // floating over the form.
-  unlockDiv.style.position = 'absolute'
-  function place () {
-    if (!input.isConnected || !unlockDiv.isConnected) {
-      return
-    }
-    const r = input.getBoundingClientRect()
-    unlockDiv.style.left = (window.scrollX + (r.left + r.width - 20 - 10)) + 'px'
-    unlockDiv.style.top = (window.scrollY + (r.top + (r.height - 20) / 2.0)) + 'px'
-  }
-  unlockDiv.style.left = (window.scrollX + (inputRect.left + inputRect.width - 20 - 10)) + 'px'
-  unlockDiv.style.top = (window.scrollY + (inputRect.top + (inputRect.height - 20) / 2.0)) + 'px'
-  let frame = null
-  const follow = function () {
-    if (frame) return
-    frame = requestAnimationFrame(function () {
-      frame = null
-      place()
-    })
-  }
-  window.addEventListener('resize', follow)
-  window.addEventListener('scroll', follow, true)
-  const watcher = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(follow) : null
-  if (watcher) {
-    watcher.observe(input)
-    watcher.observe(document.documentElement)
-  }
-  // gone: it stops following
-  unlockDiv._stopFollowing = function () {
-    window.removeEventListener('resize', follow)
-    window.removeEventListener('scroll', follow, true)
-    if (watcher) watcher.disconnect()
-  }
-
-  // Button.
-  var button = document.createElement('div')
-
-  // Button style.
-  button.style.width = '20px'
-  button.style.height = '20px'
-  button.style.opacity = 0.7
-  button.style.color = window.getComputedStyle(input).color
-  button.style.transition = '0.1s color'
-  button.innerHTML = keyIcon
-
-  // Button hover.
-  button.addEventListener('mouseenter', (event) => {
-    if (!event.isTrusted) return
-    button.style.opacity = 1.0
-  })
-  button.addEventListener('mouseleave', (event) => {
-    if (!event.isTrusted) return
-    button.style.opacity = 0.7
-  })
-
-  // Click event.
-  button.addEventListener('mousedown', (event) => {
-    if (!event.isTrusted) return
-    event.preventDefault()
-    requestAutofill()
-  })
-
-  unlockDiv.appendChild(button)
-
-  return unlockDiv
-}
-
-// Tries to find if an element has a specific attribute value that contains at
-// least one of the values from 'matches' array.
-function checkAttributes (element, attributes, matches) {
-  for (const attribute of attributes) {
-    const value = element.getAttribute(attribute)
-    if (value == null) { continue }
-    if (matches.some(match => value.toLowerCase().includes(match))) {
-      return true
-    }
-  }
-  return false
-}
-
-// Gets all input fields on a page that contain at least one of the provided
-// strings in their name attribute.
-function getBestInput (names, exclusionNames, types) {
-  const allFields = [
-    ...(document.querySelectorAll('form input') || []),
-    ...(document.querySelectorAll('input') || [])
+;(function () {
+  const SVG = 'http://www.w3.org/2000/svg'
+  const KEY_PATHS = [
+    'M15.5 14.5C18.81 14.5 21.5 11.81 21.5 8.5C21.5 5.19 18.81 2.5 15.5 2.5C12.19 2.5 9.5 5.19 9.5 8.5C9.5 9.38 9.69 10.22 10.03 10.97L2.5 18.5V21.5H5.5V19.5H7.5V17.5H9.5L13.03 13.97C13.78 14.31 14.62 14.5 15.5 14.5Z',
+    'M17.5 6.5L16.5 7.5'
   ]
-  // this list includes duplicates, but we only use the first one we find that matches, so there's no need to dedupe
 
-  for (const field of allFields) {
-    // checkAttribute won't work here because type can be a property but not an attribute
-    if (!types.includes(field.type)) {
-      continue
+  // "carbon:password", as a key
+  function keyIcon (size, strokeWidth) {
+    const svg = document.createElementNS(SVG, 'svg')
+    svg.setAttribute('width', size)
+    svg.setAttribute('height', size)
+    svg.setAttribute('viewBox', '0 0 24 24')
+    svg.setAttribute('fill', 'none')
+    svg.setAttribute('stroke', 'currentColor')
+    svg.setAttribute('stroke-width', strokeWidth)
+    svg.setAttribute('stroke-linecap', 'round')
+    svg.setAttribute('stroke-linejoin', 'round')
+    svg.setAttribute('aria-hidden', 'true')
+    svg.setAttribute('focusable', 'false')
+    KEY_PATHS.forEach(function (d) {
+      const path = document.createElementNS(SVG, 'path')
+      path.setAttribute('d', d)
+      svg.appendChild(path)
+    })
+    return svg
+  }
+
+  /* ---- the fields ---- */
+
+  // every input, in the page and in its open shadow roots (sites built of web components)
+  function allInputs () {
+    const found = Array.from(document.querySelectorAll('input'))
+    const walk = function (root) {
+      root.querySelectorAll('*').forEach(function (el) {
+        if (el.shadowRoot) {
+          found.push(...el.shadowRoot.querySelectorAll('input'))
+          walk(el.shadowRoot)
+        }
+      })
     }
+    try { walk(document) } catch (e) {}
+    return found
+  }
 
-    // We expect the field to have either 'name', 'formcontrolname' or 'id' attribute
-    // that we can use to identify it as a login form input field.
-    if (names.length === 0 || checkAttributes(field, ['name', 'formcontrolname', 'id', 'placholder', 'aria-label'], names)) {
-      if (!checkAttributes(field, ['name', 'formcontrolname', 'id', 'placeholder', 'aria-label'], exclusionNames) && field.type !== 'hidden') {
-        return field
+  // shown, and something a person could type into
+  function isVisible (field) {
+    if (!field || !field.isConnected || field.type === 'hidden' || field.disabled) return false
+    if (field.getAttribute('aria-hidden') === 'true') return false
+    const rect = field.getBoundingClientRect()
+    if (rect.width < 4 || rect.height < 4) return false
+    const style = window.getComputedStyle(field)
+    return style.visibility !== 'hidden' && style.display !== 'none' && Number(style.opacity) > 0.05
+  }
+
+  function attributesOf (field) {
+    return ['name', 'id', 'formcontrolname', 'placeholder', 'aria-label', 'autocomplete', 'data-testid']
+      .map(a => (field.getAttribute(a) || '').toLowerCase()).join(' ')
+  }
+
+  const USERNAME_WORDS = ['user', 'login', 'identifier', 'account', 'acct', 'signin', 'sign-in', 'email', 'e-mail', 'mail', 'phone', 'handle']
+  const NOT_USERNAME_WORDS = ['search', 'confirm', 'filename', 'firstname', 'first-name', 'lastname', 'last-name', 'captcha', 'code', 'otp', 'coupon', 'promo', 'subscribe', 'newsletter']
+  const TEXT_TYPES = ['text', 'email', 'tel', '']
+
+  function passwordFields () {
+    return allInputs().filter(f => f.type === 'password' && isVisible(f))
+  }
+
+  // the password field to fill: the one marked for the current password, else the first not marked as a new one
+  function getBestPasswordField () {
+    const fields = passwordFields()
+    return fields.find(f => /current-password/.test(f.autocomplete)) ||
+      fields.find(f => !/new-password/.test(f.autocomplete)) ||
+      fields[0] || null
+  }
+
+  function getBestUsernameField () {
+    const texts = allInputs().filter(f => TEXT_TYPES.includes(f.type) && isVisible(f) && !NOT_USERNAME_WORDS.some(w => attributesOf(f).includes(w)))
+    const password = getBestPasswordField()
+    const sameForm = f => !password || !password.form || f.form === password.form
+    // marked as one
+    const marked = texts.find(f => /\b(username|email)\b/.test(f.autocomplete) && sameForm(f))
+    if (marked) return marked
+    if (password) {
+      // the last text field before the password, in the same form if it has one
+      const before = texts.filter(f => sameForm(f) && (f.compareDocumentPosition(password) & Node.DOCUMENT_POSITION_FOLLOWING))
+      if (before.length) return before[before.length - 1]
+    }
+    // named like one (and, without a password field, only so: the first step of a two-step sign-in)
+    return texts.find(f => sameForm(f) && USERNAME_WORDS.some(w => attributesOf(f).includes(w))) || null
+  }
+
+  function isLoginField (field) {
+    return !!field && (field === getBestPasswordField() || field === getBestUsernameField())
+  }
+
+  // a "confirm password" field, other than the given one
+  function getPasswordConfirmationField (primaryField) {
+    const fields = passwordFields().filter(f => f !== primaryField)
+    return fields.find(f => /new-password/.test(f.autocomplete)) ||
+      fields.find(f => /confirm|retype|repeat|again/.test(attributesOf(f))) ||
+      fields[0] || null
+  }
+
+  // the value set as if typed, so the page's own script (React and the like) takes it
+  function setValue (field, value) {
+    field.focus()
+    field.value = value
+    field.dispatchEvent(new InputEvent('input', { bubbles: true, composed: true, inputType: 'insertReplacementText', data: value }))
+    field.dispatchEvent(new Event('change', { bubbles: true }))
+  }
+
+  // what this step of the form has: the username, the password, or both
+  function fillCredentials (credentials) {
+    const usernameField = getBestUsernameField()
+    const passwordField = getBestPasswordField()
+    if (usernameField && credentials.username != null) {
+      setValue(usernameField, credentials.username)
+    }
+    if (passwordField && credentials.password != null) {
+      setValue(passwordField, credentials.password)
+    }
+    // the next thing to do: the password, or (a username alone) the step's own button
+    if (passwordField) passwordField.focus()
+    else if (usernameField) usernameField.focus()
+  }
+
+  /* ---- the list of saved logins, under a field ---- */
+
+  let savedLogins = null // this page's, once looked up: [{ username, domain, password? }]
+  let passkeyOffers = [] // this site's passkeys, while the site waits for one (js/preload/passkeys.js)
+  let currentList = null
+
+  function removeList () {
+    if (currentList) {
+      if (currentList._stop) currentList._stop()
+      currentList.remove()
+      currentList = null
+    }
+  }
+
+  function addOption (parent, cred, dark) {
+    const item = document.createElement('div')
+    item.style.cssText = 'display: flex; align-items: center; gap: 9px; padding: 7px 9px; border-radius: 8px; cursor: default; transition: background-color 0.12s;'
+    const icon = document.createElement('span')
+    icon.style.cssText = 'flex: none; width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center; border-radius: 6px; background: ' + (dark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.055)') + '; color: ' + (dark ? '#bdbdbd' : '#555')
+    icon.appendChild(keyIcon(14, 1.75))
+    const text = document.createElement('span')
+    text.style.cssText = 'display: flex; flex-direction: column; min-width: 0;'
+    const name = document.createElement('span')
+    name.textContent = cred.username || '—'
+    name.style.cssText = 'white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 500;'
+    const where = document.createElement('span')
+    where.textContent = cred.passkey ? 'Passkey' : (cred.domain && cred.domain !== window.location.hostname.replace(/^www\./, '') ? cred.domain + ' · ' : '') + '••••••••'
+    where.style.cssText = 'white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 11.5px; color: ' + (dark ? '#949494' : '#737373')
+    text.append(name, where)
+    item.append(icon, text)
+
+    item.addEventListener('mouseenter', function (e) {
+      if (!e.isTrusted) return
+      item.style.backgroundColor = dark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.05)'
+    })
+    item.addEventListener('mouseleave', function (e) {
+      if (!e.isTrusted) return
+      item.style.backgroundColor = 'transparent'
+    })
+    // on mousedown, so the field doesn't lose focus (and the list close) first
+    item.addEventListener('mousedown', function (e) {
+      if (!e.isTrusted) return
+      e.preventDefault()
+      e.stopPropagation()
+      removeList()
+      if (cred.passkey) {
+        miniPasskeys.use(cred.passkey)
+        return
       }
-    }
-  }
-  return null
-}
-
-// Shortcut to get username fields from a page.
-function getBestUsernameField () {
-  return getBestInput(['user', 'name', 'mail', 'login', 'auth', 'identifier', 'account', 'acct'], ['confirm', 'filename'], ['text', 'email'])
-}
-
-// Shortcut to get password fields from a page.
-function getBestPasswordField () {
-  return getBestInput([], [], ['password'])
-}
-
-// Get a "confirm password" field, that is different from the given password input
-function getPasswordConfirmationField (primaryField) {
-  const autocompleteMarkedFields = Array.from(document.querySelectorAll('[autocomplete="new-password"]'))
-  // If there is at lest one marked field in the docuemnt, assume the confirm password field is marked too
-  if (autocompleteMarkedFields.length > 0) {
-    return autocompleteMarkedFields.find(field => field !== primaryField)
-  } else {
-    const bestConfirmInput = getBestInput(['confirm', 'retype'], [], ['password'])
-    if (bestConfirmInput && bestConfirmInput !== primaryField) {
-      return bestConfirmInput
-    }
-  }
-  return null
-}
-
-// Removes credentials list overlay.
-function removeAutocompleteList () {
-  if (currentAutocompleteList && currentAutocompleteList.parentNode) {
-    currentAutocompleteList.parentNode.removeChild(currentAutocompleteList)
-  }
-}
-
-// Populates username/password fields with provided credentials.
-function fillCredentials (credentials) {
-  const { username, password } = credentials
-  const inputEvents = ['keydown', 'keypress', 'keyup', 'input', 'change']
-
-  const usernameField = getBestUsernameField()
-  if (usernameField) {
-    usernameField.value = username
-    for (const event of inputEvents) {
-      usernameField.dispatchEvent(new Event(event, { bubbles: true }))
-    }
+      // Mini's own logins come without their passwords: asked for now ('password-autofill-fill-result'),
+      // and only when this step has a password field to take it
+      if (cred.password === undefined && getBestPasswordField()) {
+        ipc.send('password-autofill-fill', { domain: cred.domain, username: cred.username })
+        return
+      }
+      fillCredentials(cred)
+    })
+    parent.appendChild(item)
   }
 
-  const passwordField = getBestPasswordField()
-  if (passwordField) {
-    passwordField.value = password
-    for (const event of inputEvents) {
-      passwordField.dispatchEvent(new Event(event, { bubbles: true }))
-    }
+  // a passkey: its account, and "Passkey" under it; choosing it signs in (Touch ID first)
+  function addPasskeyOption (parent, passkey, dark) {
+    addOption(parent, { username: passkey.userName || passkey.displayName, domain: null, passkey: passkey.id }, dark)
   }
-}
 
-// Setup a focus/click listener on the username input fields.
-//
-// When those events happen, we add a small overlay with a list of matching
-// credentials. Clicking on an item in a list populates the input fields with
-// selected username/password pair.
-//
-// - element: input field to add a listener to
-// - credentials: an array of { username, password } objects
-function addFocusListener (element, credentials) {
-  // Creates an options list container, under the field, in the page's own coordinates.
-  function buildContainer () {
-    const inputRect = element.getBoundingClientRect()
+  function showList (field) {
+    if (!isVisible(field)) return
+    // filled in already, username and password: nothing to offer
+    const password = getBestPasswordField()
+    if (field.value && password && password.value) return
+    // a username typed (or left there by the site from last time): the accounts that start with it
+    const typed = field === getBestUsernameField() ? field.value.trim().toLowerCase() : ''
+    const starts = name => !typed || (name || '').toLowerCase().startsWith(typed)
+    const logins = (savedLogins || []).filter(c => starts(c.username))
+    const passkeys = passkeyOffers.filter(p => starts(p.userName || p.displayName))
+    if (logins.length === 0 && passkeys.length === 0) return
+    removeList()
+
     const dark = window.matchMedia('(prefers-color-scheme: dark)').matches
-    const suggestionsDiv = document.createElement('div')
-    suggestionsDiv.id = 'password-autocomplete-list'
-    suggestionsDiv.style.cssText = [
-      'position: absolute',
+    const rect = field.getBoundingClientRect()
+    const list = document.createElement('div')
+    list.style.cssText = [
+      'all: initial',
+      'position: fixed',
       'z-index: 2147483647',
       'box-sizing: border-box',
-      'min-width: ' + Math.max(220, Math.round(inputRect.width)) + 'px',
+      'min-width: ' + Math.max(220, Math.round(rect.width)) + 'px',
       'max-width: 360px',
       'padding: 4px',
       'border-radius: 12px',
@@ -239,333 +251,392 @@ function addFocusListener (element, credentials) {
       'transform: translateY(-4px)',
       'transition: opacity 0.14s, transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1)'
     ].join(';')
-    suggestionsDiv.style.top = (window.scrollY + inputRect.bottom + 6) + 'px'
-    suggestionsDiv.style.left = (window.scrollX + inputRect.left) + 'px'
-    suggestionsDiv._dark = dark
-    requestAnimationFrame(function () {
-      suggestionsDiv.style.opacity = '1'
-      suggestionsDiv.style.transform = 'none'
-    })
-    return suggestionsDiv
-  }
-
-  // Adds an option row to the list container: a key, the username, and the site it was saved on.
-  function addOption (parent, cred) {
-    const dark = parent._dark
-    const suggestionItem = document.createElement('div')
-    suggestionItem.style.cssText = 'display: flex; align-items: center; gap: 9px; padding: 7px 9px; border-radius: 8px; cursor: default; transition: background-color 0.12s;'
-    const icon = document.createElement('span')
-    icon.style.cssText = 'flex: none; width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center; border-radius: 6px; background: ' + (dark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.055)') + '; color: ' + (dark ? '#bdbdbd' : '#555')
-    icon.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M15.5 14.5C18.81 14.5 21.5 11.81 21.5 8.5C21.5 5.19 18.81 2.5 15.5 2.5C12.19 2.5 9.5 5.19 9.5 8.5C9.5 9.38 9.69 10.22 10.03 10.97L2.5 18.5V21.5H5.5V19.5H7.5V17.5H9.5L13.03 13.97C13.78 14.31 14.62 14.5 15.5 14.5Z"/><path d="M17.5 6.5L16.5 7.5"/></svg>'
-    const text = document.createElement('span')
-    text.style.cssText = 'display: flex; flex-direction: column; min-width: 0;'
-    const name = document.createElement('span')
-    name.textContent = cred.username || '—'
-    name.style.cssText = 'white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 500;'
-    const where = document.createElement('span')
-    where.textContent = (cred.domain && cred.domain !== window.location.hostname.replace(/^www\./, '') ? cred.domain + ' · ' : '') + '••••••••'
-    where.style.cssText = 'white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 11.5px; color: ' + (dark ? '#949494' : '#737373')
-    text.append(name, where)
-    suggestionItem.append(icon, text)
-
-    // Hover.
-    suggestionItem.addEventListener('mouseenter', (event) => {
-      if (!event.isTrusted) return
-      suggestionItem.style.backgroundColor = dark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.05)'
-    })
-    suggestionItem.addEventListener('mouseleave', (event) => {
-      if (!event.isTrusted) return
-      suggestionItem.style.backgroundColor = 'transparent'
-    })
-
-    // When user picks the suggestion, we populate the form inputs with selected credentials. On mousedown,
-    // so the field doesn't lose focus (and the list close) first.
-    suggestionItem.addEventListener('mousedown', function (e) {
-      if (!e.isTrusted) return
-      e.preventDefault()
-      removeAutocompleteList()
-      // Mini's own logins come without their passwords: asked for now it's chosen ('password-autofill-fill-result')
-      if (cred.password === undefined) {
-        ipc.send('password-autofill-fill', { domain: cred.domain, username: cred.username })
-        return
-      }
-      fillCredentials(cred)
-      const passwordField = getBestPasswordField()
-      if (passwordField) {
-        passwordField.focus()
-      }
-    })
-
-    parent.appendChild(suggestionItem)
-  }
-
-  // Creates autocomplete list and adds it below the activated field.
-  function showAutocompleteList (e) {
-    if (e && !e.isTrusted) return
-    // already filled in by hand: nothing to offer
-    if (element.value && getBestPasswordField() && getBestPasswordField().value) return
-    removeAutocompleteList()
-    const container = buildContainer()
-    for (const cred of credentials) {
-      addOption(container, cred)
+    list.id = 'password-autocomplete-list'
+    // under the field, and kept there as the page scrolls or moves
+    const place = function () {
+      const r = field.getBoundingClientRect()
+      list.style.top = (r.bottom + 6) + 'px'
+      list.style.left = r.left + 'px'
     }
-    document.body.appendChild(container)
-    currentAutocompleteList = container
+    place()
+    window.addEventListener('scroll', place, true)
+    list._stop = () => window.removeEventListener('scroll', place, true)
+
+    // passkeys first, then the login sent on the step before, then the rest
+    passkeys.forEach(passkey => addPasskeyOption(list, passkey, dark))
+    const ordered = logins.slice().sort((a, b) => (b.username === lastUsername) - (a.username === lastUsername))
+    ordered.forEach(cred => addOption(list, cred, dark))
+    document.documentElement.appendChild(list)
+    currentList = list
+    requestAnimationFrame(function () {
+      list.style.opacity = '1'
+      list.style.transform = 'none'
+    })
   }
 
-  if (element._airSavedLogins) {
-    // already offering: just the latest logins
-    element._airSavedLogins.credentials = credentials
-  } else {
-    element._airSavedLogins = { credentials }
-    element.addEventListener('focus', function (e) { credentials = element._airSavedLogins.credentials; showAutocompleteList(e) })
-    element.addEventListener('click', function (e) { credentials = element._airSavedLogins.credentials; showAutocompleteList(e) })
-    // typing: the list steps aside
-    element.addEventListener('input', function (e) { if (e.isTrusted) removeAutocompleteList() })
-    element.addEventListener('blur', function () { setTimeout(removeAutocompleteList, 120) })
-    element.addEventListener('keydown', function (e) { if (e.key === 'Escape') removeAutocompleteList() })
-    // the page resized (the window, Mini's tab column): the list under the field goes, rather than staying
-    // where the field was
-    window.addEventListener('resize', removeAutocompleteList)
+  /* ---- looking up the page's saved logins ---- */
+
+  let enabled = false
+  let lookedUpFields = new WeakSet()
+  let lookupPending = false
+
+  // a login field the page hasn't been looked up for: ask (the answer is 'password-autofill-match')
+  function lookUp () {
+    if (!enabled) return
+    const fields = [getBestUsernameField(), getBestPasswordField()].filter(Boolean)
+    if (fields.length === 0 || fields.every(f => lookedUpFields.has(f))) return
+    fields.forEach(f => lookedUpFields.add(f))
+    if (lookupPending) return
+    lookupPending = true
+    ipc.send('password-autofill', { automatic: true })
+    // no answer (a password manager locked, say): the next field asks again
+    setTimeout(function () { lookupPending = false }, 5000)
   }
 
-  // Show the autocomplete list right away if field is already focused.
-  // Userful for login pages which auto-focus the input field on page load.
-  if (element === document.activeElement) {
-    showAutocompleteList()
-  }
-}
-
-function requestAutofill () {
-  if (getBestUsernameField() && getBestPasswordField()) {
-    ipc.send('password-autofill')
-  }
-}
-
-/*
-Looking up a page's saved logins by itself, once it has a login form: when autofill is enabled, and
-again whenever the page adds fields (sites that build their forms with script, or show a sign-in
-dialog), at most every half second, and only for a form not already looked up for.
-*/
-var lookedUpFor = null
-function lookUpSavedLogins () {
-  const username = getBestUsernameField()
-  const password = getBestPasswordField()
-  if (!username || !password || lookedUpFor === password) {
-    return
-  }
-  lookedUpFor = password
-  ipc.send('password-autofill', { automatic: true })
-}
-var lookupTimer = null
-function watchForLoginForms () {
-  lookUpSavedLogins()
-  new MutationObserver(function (changes) {
+  let lookupTimer = null
+  function lookUpSoon () {
     if (lookupTimer) return
-    const addedFields = changes.some(c => Array.from(c.addedNodes).some(n => n.nodeType === 1 && (n.tagName === 'INPUT' || (n.querySelector && n.querySelector('input')))))
-    if (!addedFields) return
     lookupTimer = setTimeout(function () {
       lookupTimer = null
-      lookUpSavedLogins()
-    }, 500)
-  }).observe(document.documentElement, { childList: true, subtree: true })
-}
+      lookUp()
+    }, 300)
+  }
 
-function maybeAddUnlockButton (target) {
-  // require both a username and a password field to reduce the false-positive rate
-  if (target instanceof Node && getBestUsernameField() && getBestPasswordField()) {
-    if (getBestUsernameField().isSameNode(target) || getBestPasswordField().isSameNode(target)) {
-      const unlockButton = createUnlockButton(target)
-      document.body.appendChild(unlockButton)
+  function watchForLoginFields () {
+    lookUp()
+    // fields added, or shown, or turned into password fields, by the page's own script
+    new MutationObserver(function (changes) {
+      if (changes.some(c => c.type === 'attributes' ? c.target.tagName === 'INPUT' || c.target.querySelector?.('input')
+        : Array.from(c.addedNodes).some(n => n.nodeType === 1 && (n.tagName === 'INPUT' || n.querySelector?.('input'))))) {
+        lookUpSoon()
+      }
+    }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['type', 'style', 'class', 'hidden', 'aria-hidden'] })
+  }
 
-      currentUnlockButton = unlockButton
+  /* ---- the key button, in a focused login field ---- */
+
+  let keyButton = null
+
+  function removeKeyButton () {
+    if (keyButton) {
+      keyButton._stop()
+      keyButton.remove()
+      keyButton = null
     }
   }
-}
 
-function checkInitialFocus () {
-  maybeAddUnlockButton(document.activeElement)
-}
-
-function handleFocus (event) {
-  if (!event.isTrusted) return
-  maybeAddUnlockButton(event.target)
-}
-
-function handleBlur (event) {
-  if (!event.isTrusted) return
-  if (currentUnlockButton !== null && currentUnlockButton.parentElement != null) {
-    if (currentUnlockButton._stopFollowing) currentUnlockButton._stopFollowing()
-    currentUnlockButton.parentElement.removeChild(currentUnlockButton)
-    currentUnlockButton = null
-  }
-}
-
-// Handle credentials fetched from the backend. Credentials are expected to be
-// an array of { username, password, manager } objects.
-ipc.on('password-autofill-match', (event, data) => {
-  if (data.hostname !== window.location.hostname) {
-    throw new Error('password origin must match current page origin')
-  }
-
-  // found by the page itself: offered under the fields, filled only when one is chosen
-  if (data.automatic) {
-    if (data.credentials.length > 0) {
-      const username = getBestUsernameField()
-      const password = getBestPasswordField()
-      if (username) addFocusListener(username, data.credentials)
-      if (password) addFocusListener(password, data.credentials)
+  function addKeyButton (field) {
+    removeKeyButton()
+    const box = document.createElement('div')
+    box.style.cssText = 'all: initial; position: fixed; width: 20px; height: 20px; z-index: 2147483646; cursor: default; opacity: 0.7; transition: opacity 0.1s;'
+    box.style.color = window.getComputedStyle(field).color
+    box.appendChild(keyIcon(20, 1.5))
+    // at the field's end, and kept there as the page moves under it
+    const place = function () {
+      if (!field.isConnected) return removeKeyButton()
+      const r = field.getBoundingClientRect()
+      box.style.left = (r.right - 30) + 'px'
+      box.style.top = (r.top + (r.height - 20) / 2) + 'px'
     }
-    return
+    place()
+    let frame = null
+    const follow = function () {
+      if (frame) return
+      frame = requestAnimationFrame(function () { frame = null; place() })
+    }
+    window.addEventListener('resize', follow)
+    window.addEventListener('scroll', follow, true)
+    const watcher = new ResizeObserver(follow)
+    watcher.observe(field)
+    box._stop = function () {
+      window.removeEventListener('resize', follow)
+      window.removeEventListener('scroll', follow, true)
+      watcher.disconnect()
+    }
+    box.addEventListener('mouseenter', e => { if (e.isTrusted) box.style.opacity = '1' })
+    box.addEventListener('mouseleave', e => { if (e.isTrusted) box.style.opacity = '0.7' })
+    box.addEventListener('mousedown', function (e) {
+      if (!e.isTrusted) return
+      e.preventDefault()
+      requestAutofill()
+    })
+    document.documentElement.appendChild(box)
+    keyButton = box
   }
 
-  if (data.credentials.length === 0) {
-    if (currentUnlockButton && currentUnlockButton.children.length > 0) {
-      currentUnlockButton.children[0].style.color = 'rgb(180, 0, 0)'
-    }
-  } else if (data.credentials.length === 1) {
-    fillCredentials(data.credentials[0])
-    const firstPasswordField = getBestPasswordField()
-    if (firstPasswordField) {
-      firstPasswordField.focus()
-    }
-  } else {
-    const firstField = getBestUsernameField()
-    if (firstField) {
-      addFocusListener(firstField, data.credentials)
-      firstField.focus()
+  function requestAutofill () {
+    if (getBestUsernameField() || getBestPasswordField()) {
+      ipc.send('password-autofill')
     }
   }
-})
 
-// the password for a login chosen from the list
-ipc.on('password-autofill-fill-result', (event, data) => {
-  if (!data || data.hostname !== window.location.hostname) {
-    return
+  /* ---- focus ---- */
+
+  // the field in focus, through any shadow roots
+  function focusedField (e) {
+    const path = e.composedPath ? e.composedPath() : [e.target]
+    return path.find(el => el && el.tagName === 'INPUT') || null
   }
-  fillCredentials({ username: data.username, password: data.password })
-  const passwordField = getBestPasswordField()
-  if (passwordField) {
-    passwordField.focus()
-  }
-})
 
-// Trigger autofill check from keyboard shortcut.
-ipc.on('password-autofill-shortcut', (event) => {
-  requestAutofill()
-})
-
-// Autofill enabled event handler. Initializes focus listeners for input fields.
-ipc.on('password-autofill-enabled', (event) => {
-  checkInitialFocus()
-  watchForLoginForms()
-
-  // Add default focus event listeners.
-  window.addEventListener('blur', handleBlur, true)
-  window.addEventListener('focus', handleFocus, true)
-})
-
-// Check if password autofill is configured.
-window.addEventListener('load', function (event) {
-  if (!event.isTrusted) return
-  ipc.send('password-autofill-check')
-})
-
-// send passwords back to the main process so they can be saved to storage
-function handleFormSubmit (event) {
-  if (event && !event.isTrusted) return
-  var usernameValue = getBestUsernameField()?.value
-  var passwordValue = getBestPasswordField()?.value
-
-  if ((usernameValue && usernameValue.length > 0) && (passwordValue && passwordValue.length > 0)) {
-    ipc.send('password-form-filled', [window.location.toString(), usernameValue, passwordValue])
-  }
-}
-
-window.addEventListener('submit', handleFormSubmit)
-
-// watch for clicks on button[type=submit]
-window.addEventListener('click', function (e) {
-  if (!e.isTrusted) return
-  const path = (e.path) || (e.composed && e.composedPath())
-  if (!path) {
-    return
-  }
-  path.forEach(function (el) {
-    if (el.tagName === 'BUTTON' && el.getAttribute('type') === 'submit' && !el.disabled) {
-      handleFormSubmit()
+  function onFocus (e) {
+    if (!e.isTrusted) return
+    const field = focusedField(e)
+    if (!isLoginField(field)) return
+    addKeyButton(field)
+    // the site waiting for a passkey: this site's, listed with the logins
+    if (typeof miniPasskeys !== 'undefined') {
+      miniPasskeys.offers().then(function (offers) {
+        const had = passkeyOffers.length
+        passkeyOffers = offers || []
+        if ((passkeyOffers.length || had) && document.activeElement === field) showList(field)
+      })
     }
-  })
-}, true)
-
-electron.webFrame.executeJavaScript(`
-var origSubmit = HTMLFormElement.prototype.submit;
-HTMLFormElement.prototype.submit = function () {
-  window.postMessage({message: 'formSubmit'})
-  origSubmit.apply(this, arguments)
-}
-`)
-
-window.addEventListener('message', function (e) {
-  if (!e.isTrusted) return
-  if (e.data && e.data.message && e.data.message === 'formSubmit') {
-    handleFormSubmit()
-  }
-})
-
-const passwordGenerationCharset = 'bcdfghjklmnpqrstvwxyzBCDFGHJKLMNPQRSTVWXYZ0123456789-_!'
-
-function fillWithInputEvent (input, value) {
-  input.value = value
-  const simulatedEvent = new InputEvent('input', {
-    inputType: 'insertReplacementText',
-    data: value
-  })
-  input.dispatchEvent(simulatedEvent)
-}
-
-/*
-Multiple generation requests use the same password for a 5-minute period so that it's easier to fill "confirm password" fields
-Since this script is part of the preload, it will only persist for a single page navigation
-*/
-let priorGeneratedPassword = ''
-
-ipc.on('generate-password', function (e, location) {
-  var input = (document.activeElement.matches('input[type=password]')) ? document.activeElement : Array.from(document.elementsFromPoint(location.x, location.y)).find(el => el.matches('input[type=password]'))
-
-  if (input) {
-    let generatedPassword = ''
-
-    if (priorGeneratedPassword) {
-      generatedPassword = priorGeneratedPassword
+    if (savedLogins) {
+      showList(field)
     } else {
-      // Math.random would probably suffice also, as the page is about to have access to the password anyway once we insert it into the field.
+      // a field the page made just now: looked up at once, and listed when the answer comes
+      lookUp()
+    }
+  }
+
+  function onBlur (e) {
+    if (!e.isTrusted) return
+    removeKeyButton()
+    setTimeout(function () {
+      const active = document.activeElement
+      if (!isLoginField(active)) removeList()
+    }, 150)
+  }
+
+  /* ---- from the browser ---- */
+
+  // a page's saved logins (looked up by itself), or the answer to the key or the shortcut
+  ipc.on('password-autofill-match', function (event, data) {
+    if (!data || data.hostname !== window.location.hostname) return
+    lookupPending = false
+
+    if (data.automatic) {
+      savedLogins = data.credentials || []
+      // a field in focus already (pages that focus their first field as they load): its list now
+      const active = document.activeElement
+      if (isLoginField(active)) showList(active)
+      // fields added while it was asked: asked about too
+      lookUpSoon()
+      return
+    }
+
+    if (!data.credentials || data.credentials.length === 0) {
+      if (keyButton) keyButton.style.color = 'rgb(180, 0, 0)'
+    } else if (data.credentials.length === 1) {
+      fillCredentials(data.credentials[0])
+    } else {
+      savedLogins = data.credentials
+      const field = getBestUsernameField() || getBestPasswordField()
+      if (field) {
+        field.focus()
+        showList(field)
+      }
+    }
+  })
+
+  // the password for a login chosen from the list
+  ipc.on('password-autofill-fill-result', function (event, data) {
+    if (!data || data.hostname !== window.location.hostname) return
+    fillCredentials({ username: data.username, password: data.password })
+  })
+
+  ipc.on('password-autofill-shortcut', function () {
+    requestAutofill()
+  })
+
+  // a password manager is set up: start looking (with the username sent on this site's step before, if any)
+  ipc.on('password-autofill-enabled', function (event, info) {
+    if (info && typeof info.username === 'string') lastUsername = info.username
+    if (enabled) return
+    enabled = true
+    window.addEventListener('focusin', onFocus, true)
+    window.addEventListener('click', onFocus, true)
+    window.addEventListener('focusout', onBlur, true)
+    window.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') removeList()
+    }, true)
+    window.addEventListener('resize', removeList)
+    watchForLoginFields()
+    // a field in focus already
+    const active = document.activeElement
+    if (isLoginField(active)) addKeyButton(active)
+  })
+
+  // as soon as the page is parsed, not once every image has loaded
+  let checked = false
+  function check () {
+    if (checked) return
+    checked = true
+    ipc.send('password-autofill-check')
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', e => { if (e.isTrusted) check() })
+  } else {
+    check()
+  }
+  window.addEventListener('load', e => { if (e.isTrusted) check() })
+
+  /* ---- saving ---- */
+
+  // the username sent on the step before, for a two-step sign-in (the browser keeps it for the tab, and says
+  // so with 'password-autofill-enabled')
+  let lastUsername = null
+
+  let typed = null // { username, password } as last typed
+  let sentFor = new Set()
+
+  function readForm () {
+    const password = getBestPasswordField()
+    const username = getBestUsernameField()
+    return {
+      username: username && username.value ? username.value : '',
+      password: password && password.value ? password.value : ''
+    }
+  }
+
+  // kept as it's typed (the field may be cleared or gone by the time the form is sent)
+  window.addEventListener('input', function (e) {
+    if (!e.isTrusted) return
+    const field = focusedField(e)
+    if (!field || !isLoginField(field)) return
+    const now = readForm()
+    if (now.password) {
+      typed = now
+    } else if (now.username && typed) {
+      typed.username = now.username
+    }
+  }, true)
+
+  // sent: the password offered to be saved, or (a username alone) the username kept for the next step
+  function sent () {
+    const now = readForm()
+    const login = now.password ? now : typed
+    if (!login || !login.password) {
+      if (now.username) ipc.send('password-username-entered', now.username)
+      return
+    }
+    const username = login.username || lastUsername || ''
+    const key = username + '\n' + login.password
+    if (sentFor.has(key)) return
+    sentFor.add(key)
+    ipc.send('password-form-filled', [window.location.toString(), username, login.password])
+  }
+
+  window.addEventListener('submit', function (e) {
+    if (e.isTrusted) sent()
+  }, true)
+
+  window.addEventListener('keydown', function (e) {
+    if (e.isTrusted && e.key === 'Enter' && isLoginField(focusedField(e))) sent()
+  }, true)
+
+  /*
+  A click on something button-like. A submit button is the form sent; anything else (a <div role=button>, a
+  link) counts once the sign-in plainly went ahead: the step's field gone or hidden, the address changed, or
+  the page left (pagehide). A password field emptied but still there is a password refused: not offered.
+  */
+  let pending = null
+  function watchAfterClick () {
+    const startedAt = window.location.href
+    const field = getBestPasswordField()
+    clearInterval(pending)
+    let checks = 0
+    pending = setInterval(function () {
+      checks++
+      if (window.location.href !== startedAt || (field && !isVisible(field)) || (!field && !getBestUsernameField())) {
+        clearInterval(pending)
+        pending = null
+        sent()
+      } else if (checks > 20) {
+        clearInterval(pending)
+        pending = null
+      }
+    }, 250)
+  }
+
+  window.addEventListener('click', function (e) {
+    if (!e.isTrusted) return
+    const path = e.composedPath()
+    const button = path.find(el => el && el.nodeType === 1 && (el.tagName === 'BUTTON' || (el.tagName === 'INPUT' && ['submit', 'button', 'image'].includes(el.type)) || el.getAttribute('role') === 'button' || el.tagName === 'A'))
+    if (!button) return
+    const form = readForm()
+    if (!form.password && !(typed && typed.password) && !form.username) return
+    const isSubmit = (button.tagName === 'BUTTON' && (button.type === 'submit') && button.form) || (button.tagName === 'INPUT' && button.type !== 'button' && button.form)
+    if (isSubmit) {
+      sent()
+    } else {
+      watchAfterClick()
+    }
+  }, true)
+
+  // the page left while a sign-in was under way
+  window.addEventListener('pagehide', function (e) {
+    if (e.isTrusted && pending) {
+      clearInterval(pending)
+      pending = null
+      sent()
+    }
+  })
+
+  // form.submit() called by the page's own script
+  electron.webFrame.executeJavaScript(`
+  (function () {
+    var origSubmit = HTMLFormElement.prototype.submit;
+    HTMLFormElement.prototype.submit = function () {
+      window.postMessage({message: 'formSubmit'}, '*');
+      return origSubmit.apply(this, arguments);
+    };
+  })();
+  `)
+
+  window.addEventListener('message', function (e) {
+    if (!e.isTrusted || e.source !== window) return
+    if (e.data && e.data.message === 'formSubmit') {
+      sent()
+    }
+  })
+
+  /* ---- a new password, made up ---- */
+
+  const passwordGenerationCharset = 'bcdfghjklmnpqrstvwxyzBCDFGHJKLMNPQRSTVWXYZ0123456789-_!'
+
+  /*
+  Multiple generation requests use the same password for a 5-minute period so that it's easier to fill "confirm password" fields
+  Since this script is part of the preload, it will only persist for a single page navigation
+  */
+  let priorGeneratedPassword = ''
+
+  ipc.on('generate-password', function (e, location) {
+    const input = (document.activeElement && document.activeElement.matches('input[type=password]')) ? document.activeElement : Array.from(document.elementsFromPoint(location.x, location.y)).find(el => el.matches('input[type=password]'))
+    if (!input) return
+
+    let generatedPassword = priorGeneratedPassword
+    if (!generatedPassword) {
       const values = new Uint8Array(16)
       crypto.getRandomValues(values)
-
       values.forEach(function (value) {
         generatedPassword += passwordGenerationCharset[Math.floor((value / 256) * passwordGenerationCharset.length)]
       })
-
       priorGeneratedPassword = generatedPassword
-      setTimeout(() => {
-        priorGeneratedPassword = ''
-      }, 5 * 60 * 1000)
+      setTimeout(() => { priorGeneratedPassword = '' }, 5 * 60 * 1000)
     }
 
-    fillWithInputEvent(input, generatedPassword)
-
-    var confirmationInput = getPasswordConfirmationField(input)
-
+    setValue(input, generatedPassword)
+    const confirmationInput = getPasswordConfirmationField(input)
     if (confirmationInput) {
-      fillWithInputEvent(confirmationInput, generatedPassword)
+      setValue(confirmationInput, generatedPassword)
     }
 
     setTimeout(function () {
       if (input.value === generatedPassword) {
-        var usernameValue = getBestUsernameField()?.value
-        ipc.send('password-form-filled', [window.location.toString(), usernameValue, generatedPassword])
+        const username = getBestUsernameField()
+        ipc.send('password-form-filled', [window.location.toString(), (username && username.value) || lastUsername || '', generatedPassword])
       }
     }, 0)
-  }
-})
+  })
+})()

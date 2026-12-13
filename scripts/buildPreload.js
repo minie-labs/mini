@@ -16,6 +16,7 @@ const modules = [
   'js/util/settings/settingsPreload.js',
   'js/preload/bookmarksPage.js',
   'js/preload/miniPages.js',
+  'js/preload/passkeys.js',
   'js/preload/passwordFill.js',
   'js/preload/translate.js',
   'js/preload/jsonViewer.js',

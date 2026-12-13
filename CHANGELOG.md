@@ -12,6 +12,7 @@ Search's. What Mini had at its first version is listed by area under **Mini 1.0*
 
 ### Highlights
 
+- `carbon:password` **Passkeys**: Sign up and sign in with a passkey: Mini keeps it on this Mac and asks for Touch ID, where sites used to wait with nothing on screen.
 - `mini:qr` **Create QR Code**: Any page's address as a QR code: point your phone's camera at it and the page opens there.
 - `carbon:edit` **Any address you like**: Edit the address under the code and it redraws as you type, for a page on the same site or another.
 - `carbon:download` **Copy or save it**: Copy the picture to paste into a message or document, or download it as a PNG to print or share.
@@ -25,6 +26,11 @@ Search's. What Mini had at its first version is listed by area under **Mini 1.0*
 
 ### Added
 
+- Passkeys, kept by Mini: a site that offers one asks first, in a Mini dialog naming the site and the account, then
+  Touch ID (or the Mac's password). Signing in asks Touch ID, after a choice of account when there are several.
+  A sign-in field that offers passkeys lists Mini's with the saved passwords. They're kept on this Mac, encrypted
+  as the passwords are, and listed in Saved Passwords, where they can be deleted. They don't sync to other
+  devices.
 - Create QR Code: a page's address as a QR code your phone's camera opens, in a card under the tab. It's in a tab's
   menu and the site's menu (Create QR Code…), and in the page's own menu: Create QR Code for This Page, or, on a
   link, Create QR Code for This Link. Only for web addresses: a phone can't open Mini's own pages or a file on this
@@ -53,6 +59,15 @@ Search's. What Mini had at its first version is listed by area under **Mini 1.0*
   it (and a double-click zooms it), as a title bar would. It's there only while the tabs are away.
 - The tab column's empty space, below the tabs and between the buttons at its foot, moves the window too,
   in place and while it peeks out over the page; before, only its top row did.
+- Saved logins are offered on Google's sign-in, and on every other site that requires Trusted Types: the list
+  under the field was refused there and never appeared.
+- Saved logins are offered on two-step sign-ins (the email on one page, the password on the next): on the
+  email step, and on the password step with that email's login first.
+- Mini offers to save a password on sign-ins sent by script, without a form (a "Continue" that isn't a real
+  button, a page that signs in without moving), and on two-step ones, under the email from the step before. A
+  password refused (its field emptied, the form still there) isn't offered.
+- Saved logins are found from the visible fields marked as username and password, not hidden decoys, as soon as
+  the page is parsed rather than once all of it has loaded, and on a new profile before any login is filled by hand.
 
 ## Mini 0.1.0-rc.10 (12 December 2026)
 
