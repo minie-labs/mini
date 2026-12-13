@@ -1,6 +1,6 @@
 const fs = require('fs')
 const path = require('path')
-const { execSync } = require('child_process')
+const { execSync, execFileSync } = require('child_process')
 const archiver = require('archiver')
 const builder = require('electron-builder')
 const Arch = builder.Arch
@@ -10,8 +10,9 @@ const version = packageFile.version
 const platform = process.argv.find(arg => arg.match('platform')).split('=')[1]
 // --dmg: a disk image to install from (bun run buildMacArmDmg, buildMacIntelDmg) instead of the zip
 const asDmg = process.argv.includes('--dmg')
-// --sign: signed with your own certificate (bun run buildMacArmSigned, buildMacIntelSigned) instead of ad hoc
-const signed = process.argv.includes('--sign')
+// --sign: signed with your own certificate (bun run buildMacArmSigned, buildMacIntelSigned) instead of ad hoc;
+// a certificate named in MINI_SIGN_IDENTITY signs every build too (the release workflow, when it has one)
+const signed = process.argv.includes('--sign') || !!process.env.MINI_SIGN_IDENTITY
 
 /*
 The certificate to sign with: MINI_SIGN_IDENTITY (its name, or its SHA-1 as `security find-identity -v -p
@@ -34,6 +35,45 @@ function signingIdentity () {
   return pick.hash
 }
 
+/*
+Notarized, so it opens from a download without Gatekeeper's warning: when signed (--sign) with the notary's
+App Store Connect API key in MINI_NOTARY_KEY (the .p8 file's path), MINI_NOTARY_KEY_ID and MINI_NOTARY_ISSUER,
+as the release workflow has them. The app goes to Apple and has its ticket stapled before it's zipped or put on
+the disk image; the disk image is then signed, sent and stapled too. Without the key, signed only.
+*/
+const notary = signed && process.env.MINI_NOTARY_KEY && process.env.MINI_NOTARY_KEY_ID && process.env.MINI_NOTARY_ISSUER
+  ? ['--key', process.env.MINI_NOTARY_KEY, '--key-id', process.env.MINI_NOTARY_KEY_ID, '--issuer', process.env.MINI_NOTARY_ISSUER]
+  : null
+
+// sent to Apple and waited for (a few minutes), then its ticket stapled to it; Apple's log printed if refused
+function notarize (file) {
+  let sent = file
+  if (file.endsWith('.app')) {
+    sent = file.replace(/\.app$/, '-notarize.zip')
+    execFileSync('ditto', ['-c', '-k', '--keepParent', file, sent])
+  }
+  console.log('notarizing ' + path.basename(file) + '...')
+  // its answer read even when notarytool exits with an error over it (refused), so Apple's log can follow
+  let out
+  try {
+    out = execFileSync('xcrun', ['notarytool', 'submit', sent, ...notary, '--wait', '--output-format', 'json'], { encoding: 'utf8' })
+  } catch (e) {
+    out = e.stdout || ''
+    if (!out.trim()) throw e
+  } finally {
+    if (sent !== file) fs.rmSync(sent, { force: true })
+  }
+  const result = JSON.parse(out)
+  if (result.status !== 'Accepted') {
+    try {
+      console.error(execFileSync('xcrun', ['notarytool', 'log', result.id, ...notary], { encoding: 'utf8' }))
+    } catch (e) {}
+    throw new Error('notarization: ' + result.status + ' (' + result.message + ')')
+  }
+  execFileSync('xcrun', ['stapler', 'staple', file], { stdio: 'inherit' })
+  console.log('notarized: ' + path.basename(file))
+}
+
 function toArch (platform) {
   switch (platform) {
     case 'x86':
@@ -47,12 +87,18 @@ require('./createPackage.js')('mac', { arch: toArch(platform) }).then(function (
   // signed ad hoc, both: Apple Silicon won't run Mini otherwise, and the updater (main/miniUpdater.js) takes
   // only a Mini whose signature holds up
   // (with --sign, your certificate instead: see signingIdentity)
+  // with a certificate, also the hardened runtime, Apple's timestamp and what Mini may do under it
+  // (resources/entitlements.mac.plist): all three notarization requires
   const identity = signed ? signingIdentity() : '-'
   const app = JSON.stringify(packagePath + '/Mini.app')
-  execSync('codesign -s ' + JSON.stringify(identity) + ' -a ' + (platform === 'arm64' ? 'arm64' : 'x86_64') + ' -f --deep ' + app, { stdio: 'inherit' })
+  const hardened = signed ? ' --options runtime --timestamp --entitlements ' + JSON.stringify(path.resolve('resources/entitlements.mac.plist')) : ''
+  execSync('codesign -s ' + JSON.stringify(identity) + ' -a ' + (platform === 'arm64' ? 'arm64' : 'x86_64') + ' -f --deep' + hardened + ' ' + app, { stdio: 'inherit' })
   if (signed) {
     execSync('codesign --verify --deep --strict ' + app, { stdio: 'inherit' })
     console.log('signed: ' + packagePath + '/Mini.app')
+  }
+  if (notary) {
+    notarize(path.join(packagePath, 'Mini.app'))
   }
 
   /* create output directory if it doesn't exist */
@@ -120,5 +166,12 @@ function makeDmg (packagePath) {
   // ULMO: LZMA, about a quarter smaller than zlib's UDZO. macOS 10.15 and later open it; Mini needs 13
   execSync('hdiutil convert ' + q(writable) + ' -format ULMO -o ' + q(dmgPath), { stdio: 'inherit' })
   fs.rmSync(work, { recursive: true, force: true })
+  // the disk image signed too, and notarized with the app in it already stapled
+  if (signed) {
+    execFileSync('codesign', ['-s', signingIdentity(), '--timestamp', dmgPath], { stdio: 'inherit' })
+  }
+  if (notary) {
+    notarize(dmgPath)
+  }
   console.log('made ' + dmgPath)
 }

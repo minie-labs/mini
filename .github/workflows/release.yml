@@ -170,8 +170,54 @@ jobs:
         python -m pip install --upgrade castlabs-evs
         python -m castlabs_evs.account reauth -A "$EVS_ACCOUNT_NAME" -P "$EVS_PASSWD"
         echo "EVS_ACCOUNT_NAME=$EVS_ACCOUNT_NAME" >> "$GITHUB_ENV"
+    # Signed with the Developer ID certificate and notarized by Apple (scripts/buildMac.js), so a download opens
+    # without Gatekeeper's warning: the certificate (.p12, base64) and its password in MAC_CERT_P12 and
+    # MAC_CERT_PASSWORD, and an App Store Connect API key (.p8, base64) with its ids in ASC_KEY_P8, ASC_KEY_ID and
+    # ASC_ISSUER_ID. The certificate's name is read from it (MAC_SIGN_IDENTITY, if set, names it instead). Without
+    # the certificate, signed ad hoc as before
+    - name: Apple signing and notarization
+      if: runner.os == 'macOS'
+      shell: bash
+      env:
+        MAC_CERT_P12: ${{ secrets.MAC_CERT_P12 }}
+        MAC_CERT_PASSWORD: ${{ secrets.MAC_CERT_PASSWORD }}
+        MAC_SIGN_IDENTITY: ${{ secrets.MAC_SIGN_IDENTITY }}
+        ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+        ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      run: |
+        if [ -z "$MAC_CERT_P12" ]; then echo "::warning::no Developer ID certificate: signed ad hoc, not notarized"; exit 0; fi
+        keychain="$RUNNER_TEMP/signing.keychain-db"
+        keychain_password=$(openssl rand -hex 24)
+        echo "$MAC_CERT_P12" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+        security create-keychain -p "$keychain_password" "$keychain"
+        security set-keychain-settings -lut 21600 "$keychain"
+        security unlock-keychain -p "$keychain_password" "$keychain"
+        security import "$RUNNER_TEMP/cert.p12" -k "$keychain" -P "$MAC_CERT_PASSWORD" -T /usr/bin/codesign
+        security set-key-partition-list -S apple-tool:,apple: -s -k "$keychain_password" "$keychain" > /dev/null
+        security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
+        rm "$RUNNER_TEMP/cert.p12"
+        identity="$MAC_SIGN_IDENTITY"
+        if [ -z "$identity" ]; then
+          identity=$(security find-identity -v -p codesigning "$keychain" | awk -F'"' '/Developer ID Application/ { print $2; exit }')
+        fi
+        if [ -z "$identity" ]; then echo "::error::no Developer ID Application certificate in MAC_CERT_P12"; exit 1; fi
+        echo "signing as $identity"
+        echo "MINI_SIGN_IDENTITY=$identity" >> "$GITHUB_ENV"
+        if [ -z "$ASC_KEY_P8" ]; then echo "::warning::no App Store Connect API key: signed, not notarized"; exit 0; fi
+        echo "$ASC_KEY_P8" | base64 --decode > "$RUNNER_TEMP/notary.p8"
+        echo "MINI_NOTARY_KEY=$RUNNER_TEMP/notary.p8" >> "$GITHUB_ENV"
+        echo "MINI_NOTARY_KEY_ID=$ASC_KEY_ID" >> "$GITHUB_ENV"
+        echo "MINI_NOTARY_ISSUER=$ASC_ISSUER_ID" >> "$GITHUB_ENV"
     - name: build package
       run: ${{ matrix.cmd }}
+    # the keychain and the key gone with the build, whatever became of it
+    - name: Apple signing clean-up
+      if: always() && runner.os == 'macOS'
+      shell: bash
+      run: |
+        security delete-keychain "$RUNNER_TEMP/signing.keychain-db" 2>/dev/null || true
+        rm -f "$RUNNER_TEMP/notary.p8"
     - name: upload package
       uses: actions/upload-artifact@v7
       with:
