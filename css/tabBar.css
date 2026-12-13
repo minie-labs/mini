@@ -102,7 +102,18 @@ body.linux #menu-button {
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 2px 10px 10px 10px;
+  /* the room round and below the tabs moves the window, as the top row does: the column has nothing
+     else to be dragged by, folded away and peeking above all */
+  -webkit-app-region: drag;
+}
+/* the tabs themselves one stable hole in it (nothing inside declaring a region of its own, so a scroll
+   doesn't have the window's drag regions rebuilt frame after frame: see body.tabs-top #tabs-inner) */
+#tabs-inner,
+.sidebar-new-tab {
   -webkit-app-region: no-drag;
+}
+#tabs-inner * {
+  -webkit-app-region: initial !important;
 }
 
 #tabs-inner {
@@ -354,6 +365,10 @@ right. All three alike: plain icons, grey until pointed at.
   align-items: center;
   gap: 2px;
   padding: 0 10px;
+  /* between its buttons, the window's to drag too */
+  -webkit-app-region: drag;
+}
+#sidebar-footer > * {
   -webkit-app-region: no-drag;
 }
 /* the task on the left, settings at the right end */
@@ -526,9 +541,6 @@ body.tabs-top #tabs-inner {
      its own: each tab used to, so every frame of a scroll moved them all and the window's drag regions
      were rebuilt in the main process, frame after frame, which made the scroll stutter */
   -webkit-app-region: no-drag;
-}
-body.tabs-top #tabs-inner * {
-  -webkit-app-region: initial !important;
 }
 body.tabs-top #tabs-inner::-webkit-scrollbar {
   display: none;

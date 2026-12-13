@@ -539,6 +539,9 @@ function createWindowWithBounds (bounds, customArgs) {
     }
   })
 
+  // the window's top edge, to drag it by, while the tabs are folded away (main/miniDragStrip.js)
+  miniDragStrip.watch(newWin)
+
   newWin.on('enter-full-screen', function () {
     sendIPCToWindow(newWin, 'enter-full-screen')
   })

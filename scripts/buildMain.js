@@ -32,6 +32,7 @@ const modules = [
   'main/miniFindBar.js',
   'main/miniLinkStatus.js',
   'main/miniToast.js',
+  'main/miniDragStrip.js',
   'main/miniCommand.js',
   'main/remoteMenu.js',
   'main/siteCertificates.js',
