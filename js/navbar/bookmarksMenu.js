@@ -321,6 +321,24 @@ async function show () {
   popoverMotion.show(popover)
 }
 
+/*
+The button itself filled while the page in the current tab is one of the bookmarks, as the popover's Remove
+This Page is: following the tab you're on, where it goes, and bookmarks added or removed anywhere.
+*/
+let marking = 0
+async function markButton () {
+  const b = button()
+  if (!b) return
+  const id = ++marking
+  const tab = tabs.get(tabs.getSelected())
+  const pageURL = tab && !tab.private ? bookmarks.addressToKeep(tab.url) : null
+  const kept = pageURL ? await bookmarks.isBookmarked(pageURL).catch(() => false) : false
+  if (id !== marking) return
+  const drawing = b.querySelector('svg')
+  if (drawing) drawing.classList.toggle('filled', kept)
+  b.classList.toggle('bookmarked', kept)
+}
+
 const bookmarksMenu = {
   open: show,
   close: close,
@@ -357,7 +375,15 @@ const bookmarksMenu = {
     // a bookmark added, moved or removed (here, or on the Bookmarks page) shows at once
     bookmarks.onChange(function () {
       if (popover && !popover.hidden && popover.dataset.closing !== '1') draw().then(place)
+      markButton()
     })
+
+    // filled for a bookmarked page
+    tasks.on('tab-selected', markButton)
+    tasks.on('tab-updated', function (id, key) {
+      if (key === 'url' && id === tabs.getSelected()) markButton()
+    })
+    markButton()
   }
 }
 
