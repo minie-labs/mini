@@ -8,6 +8,35 @@ gets its line when it's merged. When a version ships, the section takes its numb
 Mini is built on [Min](https://github.com/minbrowser/min); much of its design and behaviour follows
 Search's. What Mini had at its first version is listed by area under **Mini 1.0** below.
 
+## Unreleased
+
+### Highlights
+
+- `mini:qr` **Create QR Code**: Any page's address as a QR code: point your phone's camera at it and the page opens there.
+- `carbon:edit` **Any address you like**: Edit the address under the code and it redraws as you type, for a page on the same site or another.
+- `carbon:download` **Copy or save it**: Copy the picture to paste into a message or document, or download it as a PNG to print or share.
+
+### Also New
+
+- Create QR Code is in a tab's menu, the site's menu, and the page's own: right-click a page, or a link for that link's code.
+- The code is drawn in round dots with rounded corners and Mini's fox in the middle, still readable by any camera.
+- It stays black on white in dark mode, as cameras read it best.
+- A downloaded code is named after its site (qrcode_github.com.png) and saved in Downloads unless you choose elsewhere.
+
+### Added
+
+- Create QR Code: a page's address as a QR code your phone's camera opens, in a card under the tab. It's in a tab's
+  menu and the site's menu (Create QR Code…), and in the page's own menu: Create QR Code for This Page, or, on a
+  link, Create QR Code for This Link. Only for web addresses: a phone can't open Mini's own pages or a file on this
+  computer.
+- A QR code is drawn in round dots with rounded corner squares and the fox in the middle, black on white in light
+  mode and dark. It's made at the highest error correction, so the fox over its middle doesn't stop a camera
+  reading it.
+- The address under a QR code can be edited, and the code follows as you type. Addresses in any language are
+  encoded as a phone expects (UTF-8); one too long for a QR code (over about 1,270 characters) says so.
+- A QR code's Copy puts its picture on the clipboard; Download saves it as a PNG (qrcode_github.com.png), in
+  Downloads unless another folder is chosen. Esc, the × or a click outside the card closes it.
+
 ## Mini 0.1.0-rc.10 (12 December 2026)
 
 ### Highlights

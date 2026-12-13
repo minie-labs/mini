@@ -135,6 +135,9 @@ module.exports = function (platform, extraOptions) {
       '!ext/textColor',
       '!ext/readability-master/Readability-readerable.js',
       '!ext/filterLists/updateEasylist.js',
+      // of qrcode-generator, main/miniQRCode.js loads dist/qrcode.js (its UTF-8 encoding is in it) alone
+      '!**/node_modules/qrcode-generator/{experiment,web-test-runner.config.mjs}',
+      '!**/node_modules/qrcode-generator/dist/{*.mjs,*.d.ts,qrcode_SJIS.js,qrcode_UTF8.js}',
       '!**/node_modules/*/{test,__tests__,tests,powered-test,example,examples}'
     ],
     linux: {

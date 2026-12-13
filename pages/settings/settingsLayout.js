@@ -8,6 +8,8 @@ and "Find a setting" (mod+F) that shows every matching row from every section.
   var miniIcons = {
     // Search's What's New: a four-pointed star, filled
     sparkle: '<path fill="currentColor" stroke="none" d="M12 2.5C12.5 7.3 16.7 11.5 21.5 12C16.7 12.5 12.5 16.7 12 21.5C11.5 16.7 7.3 12.5 2.5 12C7.3 11.5 11.5 7.3 12 2.5Z"/>',
+    // a QR code (Create QR Code): its three corner squares and a few dots
+    qr: '<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><path d="M14 14h.01M17.5 14h.01M21 14h.01M14 17.5h.01M17.5 17.5h.01M14 21h.01M21 21h.01M17.5 21h.01M21 17.5h.01" stroke-width="2.5"/><path d="M6.5 6.5h.01M17.5 6.5h.01M6.5 17.5h.01" stroke-width="3"/>',
     puzzle: '<path d="M12.83 6C12.94 5.69 13 5.35 13 5C13 3.34 11.66 2 10 2C8.34 2 7 3.34 7 5C7 5.35 7.06 5.69 7.17 6C4.89 6.01 3.67 6.09 2.88 6.88C2.09 7.67 2.01 8.89 2 11.17C2.31 11.06 2.65 11 3 11C4.66 11 6 12.34 6 14C6 15.66 4.66 17 3 17C2.65 17 2.31 16.94 2 16.83C2.01 19.11 2.09 20.33 2.88 21.12C3.67 21.91 4.89 21.99 7.17 22C7.06 21.69 7 21.35 7 21C7 19.34 8.34 18 10 18C11.66 18 13 19.34 13 21C13 21.35 12.94 21.69 12.83 22C15.11 21.99 16.33 21.91 17.12 21.12C17.91 20.33 17.99 19.11 18 16.83C18.31 16.94 18.65 17 19 17C20.66 17 22 15.66 22 14C22 12.34 20.66 11 19 11C18.65 11 18.31 11.06 18 11.17C17.99 8.89 17.91 7.67 17.12 6.88C16.33 6.09 15.11 6.01 12.83 6Z"/>'
   }
   function drawIcon (el, name, extraClass) {

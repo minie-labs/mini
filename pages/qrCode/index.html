@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'" />
+    <link rel="stylesheet" href="qrCode.css" />
+  </head>
+  <!--
+  Create QR Code (main/miniQRCode.js puts this page over the window): a card under the tab with the code, the
+  address it's for, and Copy and Download.
+  -->
+  <body>
+    <div id="outside"></div>
+    <div id="card" hidden role="dialog" aria-labelledby="title">
+      <div id="head">
+        <div id="title"></div>
+        <button type="button" id="close"></button>
+      </div>
+      <div id="frame">
+        <canvas id="code"></canvas>
+        <div id="too-long" hidden></div>
+      </div>
+      <input id="address" type="text" spellcheck="false" autocomplete="off" />
+      <div id="buttons">
+        <button type="button" class="button" id="copy"></button>
+        <button type="button" class="button primary" id="download"></button>
+      </div>
+    </div>
+    <script src="qrCode.js"></script>
+  </body>
+</html>

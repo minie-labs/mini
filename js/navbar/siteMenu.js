@@ -88,6 +88,11 @@ async function open (tabId, x, y) {
       click: function () {
         ipc.send('clipboardWriteItem', { 'text/plain': address })
       }
+    },
+    {
+      label: l('qrCodeCreate'),
+      enabled: web,
+      click: () => setTimeout(() => require('qrCode.js').forTab(tabId, x, y), 0)
     }
   ]
   if (window.platformType === 'mac' && web) {

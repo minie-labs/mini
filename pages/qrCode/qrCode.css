@@ -1,0 +1,191 @@
+/* Create QR Code: a card under the tab, in the dialog's palette (pages/dialog/dialog.css) */
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: transparent;
+  overflow: hidden;
+  font: 13px -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  -webkit-user-select: none;
+  user-select: none;
+}
+:root {
+  --ground: #ffffff;
+  --ink: #171717;
+  --muted: #737373;
+  --hover: rgba(0, 0, 0, 0.05);
+  --field: rgba(0, 0, 0, 0.045);
+  --edge: rgba(0, 0, 0, 0.1);
+  --shadow: rgba(0, 0, 0, 0.18);
+}
+:root.dark {
+  --ground: #262626;
+  --ink: #ededed;
+  --muted: #a3a3a3;
+  --hover: rgba(255, 255, 255, 0.08);
+  --field: rgba(255, 255, 255, 0.07);
+  --edge: rgba(255, 255, 255, 0.12);
+  --shadow: rgba(0, 0, 0, 0.5);
+}
+/* a click anywhere off the card closes it; the page shows through, not dimmed */
+#outside {
+  position: fixed;
+  inset: 0;
+}
+#card {
+  position: absolute;
+  box-sizing: border-box;
+  width: 296px;
+  padding: 14px 16px 16px;
+  border-radius: 22px;
+  corner-shape: superellipse(1.4);
+  background: var(--ground);
+  color: var(--ink);
+  box-shadow: 0 0 0 0.5px var(--edge), 0 18px 50px var(--shadow), 0 2px 8px rgba(0, 0, 0, 0.08);
+  animation: card-in 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transform-origin: top left;
+}
+#card[hidden] {
+  display: none;
+}
+body.leaving #card {
+  animation: card-out 0.12s cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+@keyframes card-in {
+  from { opacity: 0; transform: translateY(-4px) scale(0.97); }
+}
+@keyframes card-out {
+  to { opacity: 0; transform: translateY(-2px) scale(0.98); }
+}
+#head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+#title {
+  font-size: 14px;
+  font-weight: 600;
+}
+#close {
+  width: 24px;
+  height: 24px;
+  margin-right: -4px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  outline: none;
+  cursor: default;
+  transition: background-color 0.15s, color 0.15s;
+}
+#close::before {
+  content: "";
+  display: block;
+  width: 14px;
+  height: 14px;
+  margin: auto;
+  background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round'%3E%3Cpath d='M18 6L6 18M6 6l12 12'/%3E%3C/svg%3E") center/100% no-repeat;
+}
+#close:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+/* the code, black on white in either mode, as a camera reads it best */
+#frame {
+  position: relative;
+  box-sizing: border-box;
+  width: 264px;
+  height: 264px;
+  border-radius: 14px;
+  corner-shape: superellipse(1.4);
+  background: #ffffff;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.1);
+  overflow: hidden;
+}
+#code {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+#too-long {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  text-align: center;
+  color: #737373;
+  line-height: 1.45;
+}
+#too-long[hidden] {
+  display: none;
+}
+#address {
+  box-sizing: border-box;
+  width: 100%;
+  height: 34px;
+  margin-top: 12px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 10px;
+  corner-shape: superellipse(1.4);
+  background: var(--field);
+  color: var(--ink);
+  font: inherit;
+  outline: none;
+  transition: box-shadow 0.15s;
+  -webkit-user-select: text;
+  user-select: text;
+}
+#address:focus {
+  box-shadow: 0 0 0 2px rgba(10, 132, 255, 0.55);
+}
+#buttons {
+  display: flex;
+  gap: 8px;
+  margin-top: 14px;
+}
+.button {
+  flex: 1 1 0;
+  height: 32px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 999px;
+  background: var(--hover);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 500;
+  outline: none;
+  cursor: default;
+  transition: background-color 0.15s, opacity 0.15s, transform 0.1s;
+}
+.button:hover {
+  background: var(--edge);
+}
+.button.primary {
+  background: var(--ink);
+  color: var(--ground);
+}
+.button.primary:hover {
+  opacity: 0.86;
+}
+.button:active {
+  transform: scale(0.96);
+}
+.button:disabled {
+  opacity: 0.4;
+  transform: none;
+}
+body.keyboard .button:focus-visible,
+body.keyboard #close:focus-visible {
+  box-shadow: 0 0 0 2px rgba(10, 132, 255, 0.6);
+}
+@media (prefers-reduced-motion: reduce) {
+  #card,
+  body.leaving #card {
+    animation: none;
+  }
+}
