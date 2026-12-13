@@ -41,11 +41,18 @@ Search's. What Mini had at its first version is listed by area under **Mini 1.0*
 
 - The bookmarks button is filled while the page you're on is bookmarked, as the popover's Remove This Page shows
   it: following the tab you're on, where it goes, and bookmarks added or removed anywhere.
+- With the tabs across the top, the "Update available" pill is Search's: 20pt tall, its words at 11pt medium,
+  in grey that turns white (black in light mode) under the pointer. It was 28pt, and its words never took
+  their own size (the bar's 13px won over them).
 
 ### Fixed
 
 - Deleting a bookmark from the editor under the address field's star removes it. The star emptied, but the page
   stayed bookmarked.
+- With the tabs folded away, the window can be moved again: a thin, invisible strip along its top edge drags
+  it (and a double-click zooms it), as a title bar would. It's there only while the tabs are away.
+- The tab column's empty space, below the tabs and between the buttons at its foot, moves the window too,
+  in place and while it peeks out over the page; before, only its top row did.
 
 ## Mini 0.1.0-rc.10 (12 December 2026)
 

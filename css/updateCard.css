@@ -171,24 +171,38 @@ body.tabs-top #update-card {
   align-self: center;
   margin: 0 6px 0 8px;
 }
+/*
+As Search's (UpdateNotice.swift, UpdateNoticePill): a capsule under a hairline, 8pt in from each end, the
+arrow (10pt) and the words (11pt medium) 4pt apart, 20pt tall. At rest the words are the ink at 75% on the
+ground at 60%; under the pointer both go full, the words turning from grey to white (black in light), over
+0.14s, easing out. Nothing else changes on hover, and nothing while it's pressed. (#update-card in the
+selectors: #navbar * sets every size in the bar, and #update-card button every button's colour and
+background, and both outrank a class.)
+*/
 body.tabs-top #update-card .update-card-main {
-  height: 28px;
-  padding: 0 12px 0 9px;
-  gap: 6px;
+  height: 20px;
+  padding: 0 8px;
+  gap: 4.5px;
   border-radius: 999px;
   box-shadow: inset 0 0 0 1px var(--hairline);
+  color: color-mix(in srgb, var(--ink) 75%, transparent);
+  background: color-mix(in srgb, var(--ground) 60%, transparent);
+  transition: color 0.14s ease-out, background-color 0.14s ease-out;
+}
+body.tabs-top #update-card .update-card-main:hover {
   color: var(--ink);
-  transition: background-color 0.15s, transform 0.1s;
+  background: var(--ground);
 }
-body.tabs-top .update-card-main:hover {
-  background: var(--hover);
-}
-body.tabs-top .update-card-main:active {
-  transform: scale(0.97);
-}
-body.tabs-top .update-card-title {
+body.tabs-top #update-card .update-card-title {
   font-weight: 500;
-  font-size: 12.5px;
+  font-size: 11px;
+  color: inherit;
+}
+/* the circle 10px across (r 9 of 24, and its stroke), its line a little heavier for the size */
+body.tabs-top #update-card .update-card-icon svg {
+  width: 12px;
+  height: 12px;
+  stroke-width: 2.2;
 }
 
 /* icons only: the icon, in ink, a click restarts */
@@ -203,7 +217,7 @@ body.tabs-icons #update-card .update-card-main {
   border-radius: 8px;
   color: var(--ink);
 }
-body.tabs-icons .update-card-main:hover {
+body.tabs-icons #update-card .update-card-main:hover {
   background: var(--hover);
 }
 body.tabs-icons .update-card-words {

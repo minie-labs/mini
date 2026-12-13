@@ -414,7 +414,8 @@ function addPageView (win, view) {
   if (windows.getState(win).uiRaised) {
     win.getContentView().addChildView(getWindowUIView(win))
   }
-  // a toast up (main/miniToast.js) stays above it
+  // the drag strip along the top (main/miniDragStrip.js) and a toast up (main/miniToast.js) stay above it
+  miniDragStrip.refresh(win)
   miniToast.raise(win)
 }
 
@@ -433,7 +434,9 @@ function setView (id, senderContents) {
     windows.getState(win).selectedView = id
     windows.getState(win).paneViews = null
     miniPaneControls.refresh(win)
-    // every view but the browser's was taken off: a toast up (main/miniToast.js) goes back, on top
+    // every view but the browser's was taken off: the drag strip (main/miniDragStrip.js) and a toast up
+    // (main/miniToast.js) go back, on top
+    miniDragStrip.refresh(win)
     miniToast.raise(win)
     // the extensions' idea of the active tab follows (main/extensions.js)
     if (viewMap[id]) {
@@ -605,6 +608,7 @@ ipc.handle('raiseBrowserUI', function (e, reason = 'default') {
     windows.getState(win).uiRaised = true
     // adding a view the window already has moves it to the top
     win.getContentView().addChildView(getWindowUIView(win))
+    miniDragStrip.refresh(win)
     miniToast.raise(win)
     miniPaneControls.refresh(win)
   }
@@ -617,6 +621,7 @@ ipc.handle('lowerBrowserUI', function (e, reason = 'default') {
     if (reasons.size === 0) {
       windows.getState(win).uiRaised = false
       win.getContentView().addChildView(getWindowUIView(win), 0)
+      miniDragStrip.refresh(win)
       miniPaneControls.refresh(win)
     }
   }
