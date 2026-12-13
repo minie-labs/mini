@@ -38,6 +38,7 @@ const modules = [
   'main/siteCertificates.js',
   'main/remoteActions.js',
   'main/keychainService.js',
+  'main/miniPasskeys.js',
   'js/util/proxy.js',
   'main/themeMain.js',
   'main/appIcon.js',

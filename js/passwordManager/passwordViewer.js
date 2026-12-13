@@ -77,6 +77,39 @@ const passwordViewer = {
 
     return container
   },
+  // a passkey Mini keeps (main/miniPasskeys.js): its site, its account, and that it's a passkey; deleted here
+  createPasskeyElement: function (passkey) {
+    var container = document.createElement('div')
+
+    var domainEl = document.createElement('span')
+    domainEl.className = 'domain-name'
+    domainEl.textContent = passkey.rpId
+    container.appendChild(domainEl)
+
+    var usernameEl = document.createElement('input')
+    usernameEl.value = passkey.userName || passkey.displayName || ''
+    usernameEl.disabled = true
+    container.appendChild(usernameEl)
+
+    var descriptionEl = document.createElement('span')
+    descriptionEl.className = 'description'
+    descriptionEl.textContent = l('passkeyListLabel')
+    container.appendChild(descriptionEl)
+
+    var deleteButton = document.createElement('button')
+    deleteButton.className = 'i carbon:trash-can'
+    container.appendChild(deleteButton)
+
+    deleteButton.addEventListener('click', async function () {
+      if (confirm(l('passkeyDeleteConfirm').replace('%s', passkey.rpId))) {
+        await ipcRenderer.invoke('passkeyDelete', passkey.id)
+        container.remove()
+        passwordViewer._updatePasswordListFooter()
+      }
+    })
+
+    return container
+  },
   createNeverSaveDomainElement: function (domain) {
     var container = document.createElement('div')
 
@@ -109,6 +142,17 @@ const passwordViewer = {
       passwordViewer.listContainer.appendChild(passwordViewer.createCredentialListElement(cred))
     })
 
+    // the passkeys after the passwords, once they're read (from beside their file: no keychain)
+    const passwordsEnd = document.createComment('passkeys')
+    passwordViewer.listContainer.appendChild(passwordsEnd)
+    ipcRenderer.invoke('passkeyAll').then(function (passkeys) {
+      if (!passwordsEnd.isConnected) return
+      ;(passkeys || []).forEach(function (passkey) {
+        passwordViewer.listContainer.insertBefore(passwordViewer.createPasskeyElement(passkey), passwordsEnd)
+      })
+      passwordViewer._updatePasswordListFooter()
+    }).catch(() => {})
+
     const neverSaveDomains = settings.get('passwordsNeverSaveDomains') || []
 
     neverSaveDomains.forEach(function (domain) {
@@ -120,7 +164,8 @@ const passwordViewer = {
   _updatePasswordListFooter: function () {
     const hasCredentials = (passwordViewer.listContainer.children.length !== 0)
     passwordViewer.emptyHeading.hidden = hasCredentials
-    passwordViewer.exportButton.hidden = !hasCredentials
+    // passwords only: passkeys can't be exported
+    passwordViewer.exportButton.hidden = !passwordViewer.listContainer.querySelector('input[type=password]')
   },
   /*
   The logins to list: Mini's own without their passwords, from beside the file, so opening the list reads

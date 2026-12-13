@@ -885,6 +885,18 @@
     /* Dialogs */
     "loginPromptTitle": "Sign in to %h", //%h is replaced with host, %r with realm (title of protected part of site)
     "dialogConfirmButton": "Confirm",
+    "passkeyCreateTitle": "Save a passkey for %s?",
+    "passkeyCreateDetail": "Mini keeps it on this Mac and asks for Touch ID each time you sign in with it.",
+    "passkeyCreateButton": "Save Passkey",
+    "passkeyCreateReason": "save a passkey for %s",
+    "passkeyAlreadySaved": "A passkey for this account on %s is already saved in Mini",
+    "passkeyChooseTitle": "Sign in to %s with which passkey?",
+    "passkeyNoName": "(no name)",
+    "passkeySignInReason": "sign in to %s as %u",
+    "passkeyNoneTitle": "No passkey for %s is saved in Mini",
+    "passkeyNoneDetail": "Sign in another way, then make a passkey in the site's settings to keep one here.",
+    "passkeyListLabel": "Passkey",
+    "passkeyDeleteConfirm": "Delete the passkey for %s? You won't be able to sign in with it again.",
     "dialogSkipButton": "Cancel",
     "pageQuestionThisPage": "This page says",
     "pageQuestionOK": "OK",
