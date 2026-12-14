@@ -204,3 +204,13 @@ body.column-page-color.page-card #webviews {
 body.dark-mode.column-page-color.page-card #webviews {
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
 }
+
+/*
+Settings › Tabs › Advanced › Back, forward and reload on the left (js/navbar/barOptions.js): with the tabs
+across the top, those three at the bar's left end, after the window's buttons and before the tasks' icons,
+rather than at its right end. Down the side they're at the column's top already.
+*/
+body.nav-buttons-left.tabs-top #sidebar-top {
+  order: -1;
+  padding: 0 8px 0 0 !important;
+}

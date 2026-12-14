@@ -8,6 +8,14 @@ gets its line when it's merged. When a version ships, the section takes its numb
 Mini is built on [Min](https://github.com/minbrowser/min); much of its design and behaviour follows
 Search's. What Mini had at its first version is listed by area under **Mini 1.0** below.
 
+## Unreleased
+
+### Added
+
+- Settings › Tabs › Advanced › Back, forward and reload on the left: with the tabs across the top, those three at
+  the bar's left end, after the window's buttons and before the task icon (and the address, when it's always
+  shown), rather than at its right end. Off unless turned on.
+
 ## Mini 0.1.0-rc.11 (14 December 2026)
 
 ### Highlights
