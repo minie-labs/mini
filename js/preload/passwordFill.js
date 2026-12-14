@@ -242,36 +242,46 @@ stop the other preload scripts after it (scripts/buildPreload.js puts them in on
     parent.appendChild(heading)
   }
 
-  // the foot: Manage Passwords… (Mini's list of them), and where these are kept
+  // the foot: Manage Passwords… (Mini's list of them: only for Mini's own, the list can't show another manager's),
+  // and where these are kept
   function addFooter (parent, dark) {
+    const own = loginsSource === 'keychain'
+    if (!own && !loginsSource) return
     const foot = document.createElement('div')
     foot.style.cssText = 'display: flex; align-items: center; gap: 8px; margin-top: 3px; padding: 6px 9px; border-top: 0.5px solid ' + (dark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.08)') + '; border-radius: 0 0 8px 8px; cursor: default; transition: background-color 0.12s;'
-    const icon = keyIcon(13, 1.75)
-    icon.style.flex = 'none'
-    icon.style.color = dark ? '#949494' : '#737373'
-    const label = document.createElement('span')
-    label.textContent = 'Manage Passwords…'
-    label.style.cssText = 'flex: 1; font-size: 12.5px; white-space: nowrap; color: ' + (dark ? '#c8c8c8' : '#3a3a3a')
-    foot.append(icon, label)
-    if (loginsSource) {
-      const from = document.createElement('span')
-      from.style.cssText = 'flex: none; display: inline-flex; align-items: center; gap: 3px; font-size: 11px; white-space: nowrap; color: ' + (dark ? '#7a7a7a' : '#8a8a8a')
-      from.append(shieldIcon(13, 1.9), loginsSource === 'keychain' ? 'From your keychain' : 'From ' + loginsSource)
-      foot.appendChild(from)
+    if (own) {
+      const icon = keyIcon(13, 1.75)
+      icon.style.flex = 'none'
+      icon.style.color = dark ? '#949494' : '#737373'
+      const label = document.createElement('span')
+      label.textContent = 'Manage Passwords…'
+      label.style.cssText = 'flex: 1; font-size: 12.5px; white-space: nowrap; color: ' + (dark ? '#c8c8c8' : '#3a3a3a')
+      foot.append(icon, label)
+      foot.addEventListener('mouseenter', function (e) {
+        if (e.isTrusted) foot.style.backgroundColor = dark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.04)'
+      })
+      foot.addEventListener('mouseleave', function (e) {
+        if (e.isTrusted) foot.style.backgroundColor = 'transparent'
+      })
+      foot.addEventListener('mousedown', function (e) {
+        if (!e.isTrusted) return
+        e.preventDefault()
+        e.stopPropagation()
+        removeList()
+        ipc.send('showCredentialList')
+      })
+    } else {
+      // nothing to press: the line only says where they're from, on its right as Mini's has it
+      foot.style.justifyContent = 'flex-end'
+      foot.addEventListener('mousedown', function (e) {
+        e.preventDefault()
+        e.stopPropagation()
+      })
     }
-    foot.addEventListener('mouseenter', function (e) {
-      if (e.isTrusted) foot.style.backgroundColor = dark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.04)'
-    })
-    foot.addEventListener('mouseleave', function (e) {
-      if (e.isTrusted) foot.style.backgroundColor = 'transparent'
-    })
-    foot.addEventListener('mousedown', function (e) {
-      if (!e.isTrusted) return
-      e.preventDefault()
-      e.stopPropagation()
-      removeList()
-      ipc.send('showCredentialList')
-    })
+    const from = document.createElement('span')
+    from.style.cssText = 'flex: none; display: inline-flex; align-items: center; gap: 3px; font-size: 11px; white-space: nowrap; color: ' + (dark ? '#7a7a7a' : '#8a8a8a')
+    from.append(shieldIcon(13, 1.9), own ? 'From your keychain' : 'From ' + loginsSource)
+    foot.appendChild(from)
     parent.appendChild(foot)
   }
 
