@@ -14,6 +14,7 @@
     "openImageInNewTab": "Open Image in New Tab",
     "openImageInNewPrivateTab": "Open Image in New Private Tab",
     "saveImageAs": "Save Image As",
+    "lookUp": "Look Up “%s”", //%s will be replaced with the selected text
     "searchWith": "Search with %s", //%s will be replaced with the name of the current search engine
     "copyLink": "Copy Link",
     "copyEmailAddress": "Copy Email Address",
