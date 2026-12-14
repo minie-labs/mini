@@ -8,7 +8,7 @@ body.tabs-right #navbar {
   left: auto;
   right: 0;
   border-right: none;
-  border-left: 1px solid var(--hairline);
+  border-left: 0.5px solid var(--hairline);
 }
 /* dragged by its left edge */
 body.tabs-right #sidebar-edge {

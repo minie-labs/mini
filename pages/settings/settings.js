@@ -1157,10 +1157,14 @@ function bindSwitch (id, key, onByDefault) {
 bindSwitch('checkbox-top-tabs-scroll', 'topTabsScroll', true)
 bindSwitch('checkbox-tab-tiles', 'tabTiles', true)
 bindSwitch('checkbox-tab-bar-line', 'tabBarLine', false)
+bindSwitch('checkbox-column-color', 'columnPageColor', false)
 bindSwitch('checkbox-dim-unloaded', 'dimUnloadedTabs', true)
+bindSwitch('checkbox-extension-pin-cap', 'extensionsPinCap', true)
 document.querySelectorAll('#bar-buttons input[data-setting]').forEach(function (box) {
   const key = box.dataset.setting
-  settings.get(key, value => { box.checked = value !== false })
+  // on unless unticked, but for those off unless ticked (data-default="off": Downloads, kept in the bar)
+  const offByDefault = box.dataset.default === 'off'
+  settings.get(key, value => { box.checked = offByDefault ? value === true : value !== false })
   box.addEventListener('change', () => settings.set(key, box.checked))
 })
 

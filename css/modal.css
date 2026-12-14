@@ -42,6 +42,11 @@ body.is-modal-mode #overlay {
 body.dark-mode #overlay {
   background: rgba(0, 0, 0, 0.5);
 }
+/* an empty new tab in dark mode: nothing behind the field to fade back, so no veil, and the page stays the
+   bar's own colour (in light mode the veil is white on white already); a dialog still has it */
+body.dark-mode.is-edit-mode.is-ntp:not(.ntp-has-background):not(.is-modal-mode) #overlay {
+  opacity: 0;
+}
 
 .modal {
   width: 100vw;

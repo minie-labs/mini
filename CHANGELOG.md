@@ -26,6 +26,12 @@ Search's. What Mini had at its first version is listed by area under **Mini 1.0*
 
 ### Added
 
+- Settings › Appearance › Advanced › Column in the page's colour: the tabs down the side on the same colour as an empty page
+  (white, or the dark grey of dark mode) rather than the window's darker frame. With the page as a card, the
+  frame round the card takes it too, the card kept apart by its edge. Off unless turned on.
+- Settings › Appearance › Buttons in the bar › Downloads keeps the downloads button in the bar all the time, its
+  popover saying "No downloads" when there are none. Off unless ticked: as before, the button shows only while
+  there are downloads.
 - Passkeys, kept by Mini: a site that offers one asks first, in a Mini dialog naming the site and the account, then
   Touch ID (or the Mac's password). Signing in asks Touch ID, after a choice of account when there are several.
   A sign-in field that offers passkeys lists Mini's with the saved passwords. They're kept on this Mac, encrypted
@@ -45,6 +51,17 @@ Search's. What Mini had at its first version is listed by area under **Mini 1.0*
 
 ### Changed
 
+- The line between the tab column and the page, and between Settings' list and its pages, is half as thick (0.5pt).
+- In dark mode an empty new tab is the tab bar's own grey, the two one surface: the veil that fades a page back
+  behind the address field darkened the empty tab to near black. It's still there over a page and a dialog.
+- In dark mode the address field is a step lighter than the bar and the page behind it (#262626), so it stands
+  up from them.
+- The bar shows at most 2 pinned extensions beside tabs across the top, and 3 at the foot of the tabs down the
+  side, where more pushed the bookmarks and settings buttons out of the column. The rest are first in the
+  puzzle-piece menu, still pinned. Any number can be pinned. Settings › Extensions › Keep the bar to a few
+  pinned extensions, off: every pinned extension is in the bar, in a strip of its own that shows four at a time
+  and scrolls sideways (a trackpad, or the mouse wheel) for the rest, the bar's other buttons staying where
+  they are.
 - The bookmarks button is filled while the page you're on is bookmarked, as the popover's Remove This Page shows
   it: following the tab you're on, where it goes, and bookmarks added or removed anywhere.
 - With the tabs across the top, the "Update available" pill is Search's: 20pt tall, its words at 11pt medium,
@@ -53,6 +70,9 @@ Search's. What Mini had at its first version is listed by area under **Mini 1.0*
 
 ### Fixed
 
+- A click on the tab column's empty space puts away the extensions, downloads and bookmarks popovers again. Since
+  that space moves the window, the click went to the window and the popover stayed open; while one is open, the
+  column doesn't move the window.
 - Deleting a bookmark from the editor under the address field's star removes it. The star emptied, but the page
   stayed bookmarked.
 - With the tabs folded away, the window can be moved again: a thin, invisible strip along its top edge drags

@@ -319,7 +319,12 @@ function handleCommandLineArguments (argv, workingDir = process.cwd(), win = win
 const defaultWindowSize = { width: 1180, height: 780 }
 
 // css/base.css, --frame, light and dark
+// the window's frame: its own grey, or (Settings › Appearance › Advanced › Column in the page's colour) the
+// page's, the column and the frame round a card one surface either way (css/barOptions.css)
 function windowFrameColor () {
+  if (settings.get('columnPageColor') === true) {
+    return nativeTheme.shouldUseDarkColors ? '#1c1c1c' : '#ffffff'
+  }
   return nativeTheme.shouldUseDarkColors ? '#131313' : '#f4f4f4'
 }
 
@@ -350,10 +355,21 @@ app.whenReady().then(function () {
 })
 
 app.whenReady().then(function () {
-  nativeTheme.on('updated', function () {
+  const recolour = function () {
     windows.getAll().forEach(function (win) {
       if (!win.isDestroyed()) win.setBackgroundColor(windowFrameColor())
     })
+  }
+  nativeTheme.on('updated', recolour)
+  // the frame's colour changed by the setting: the windows, and the frame round each card's corners
+  let first = true
+  settings.listen('columnPageColor', function () {
+    if (first) {
+      first = false
+      return
+    }
+    recolour()
+    pageChrome.remaskAll()
   })
 })
 

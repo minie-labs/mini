@@ -180,3 +180,27 @@ body.tabs-top.tab-tiles .tab-item:not(.active)::before {
 body.tabs-top.tab-tiles .tab-item:not(.active):hover::before {
   background: var(--tab-tile-hover);
 }
+
+/*
+Settings › Appearance › Advanced › Column in the page's colour (js/navbar/barOptions.js): the tabs down the side (left,
+right, icons only, and peeking out while folded away) on the page's own colour, the empty page's (white, or
+#1c1c1c in dark mode), rather than the window's frame (#f4f4f4, #131313); the hairline still between them.
+With the page as a card, the column and the frame round the card are one surface, so both take it (the frame
+outside the card's corners too: main/main.js, windowFrameColor), the card kept apart by its own edge.
+*/
+body.column-page-color:not(.tabs-top) #navbar {
+  background: var(--ground);
+}
+html:has(body.column-page-color.page-card),
+body.column-page-color.page-card {
+  background: var(--ground);
+}
+/* the card on the same colour as its frame: its edge drawn round it even with no page in it (an empty tab), as
+   a page's own card has it (main/pageChrome.js, edgeColor, a little firmer here), in light mode and dark */
+body.column-page-color.page-card #webviews {
+  /* firmer than a page's own (0.16): drawn inside the rounded, clipped box, a line comes out a third as dark */
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.4);
+}
+body.dark-mode.column-page-color.page-card #webviews {
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+}

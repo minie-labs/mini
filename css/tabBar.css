@@ -13,7 +13,7 @@ Its width is --sidebar-width, set by js/sidebar.js.
   flex-direction: column;
   background: var(--frame);
   color: var(--ink);
-  border-right: 1px solid var(--hairline);
+  border-right: 0.5px solid var(--hairline);
   outline: none;
   z-index: 2;
   -webkit-user-select: none;
@@ -114,6 +114,24 @@ body.linux #menu-button {
 }
 #tabs-inner * {
   -webkit-app-region: initial !important;
+}
+/*
+While a popover or menu from the bar is open (extensions, downloads, bookmarks, the task menu, the icon
+picker), none of the bar moves the window: the system takes a press on a drag area for itself, so the page
+never heard it, and a click on the column's empty space no longer put the popover away. Back as it was once
+the popover has gone.
+*/
+body.extensions-live #navbar,
+body.extensions-live #navbar *,
+body.downloads-live #navbar,
+body.downloads-live #navbar *,
+body.bookmarks-live #navbar,
+body.bookmarks-live #navbar *,
+body.task-menu-live #navbar,
+body.task-menu-live #navbar *,
+body.picker-live #navbar,
+body.picker-live #navbar * {
+  -webkit-app-region: no-drag !important;
 }
 
 #tabs-inner {
@@ -1178,6 +1196,56 @@ and its popover, as Search has them.
 }
 body.tabs-icons #extension-pins {
   flex-direction: column;
+}
+
+/*
+The cap off (Settings › Extensions › Keep the bar to a few pinned extensions; js/navbar/extensionActions.js):
+every pinned extension in the bar, the pins a strip of their own, four wide at most (less where there's less
+room), that scrolls sideways (a trackpad, or a mouse's wheel) for the rest, the bar's other buttons staying
+put; down an icons-only column it's four tall and scrolls down.
+*/
+body.extension-pins-scroll #extension-pins {
+  flex: 0 1 auto;
+  min-width: 0;
+  /* four pins (24px) and the three gaps (2px) between them */
+  max-width: 102px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+body.extension-pins-scroll #extension-pins::-webkit-scrollbar {
+  display: none;
+}
+body.extension-pins-scroll #extension-pins > .extension-pin {
+  flex: none;
+}
+body.extension-pins-scroll.tabs-icons #extension-pins {
+  max-width: none;
+  max-height: 102px;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+}
+/* more to scroll to: that end fades out */
+#extension-pins.more-before {
+  mask-image: linear-gradient(to right, transparent, #000 14px);
+}
+#extension-pins.more-after {
+  mask-image: linear-gradient(to left, transparent, #000 14px);
+}
+#extension-pins.more-before.more-after {
+  mask-image: linear-gradient(to right, transparent, #000 14px, #000 calc(100% - 14px), transparent);
+}
+body.tabs-icons #extension-pins.more-before {
+  mask-image: linear-gradient(to bottom, transparent, #000 14px);
+}
+body.tabs-icons #extension-pins.more-after {
+  mask-image: linear-gradient(to top, transparent, #000 14px);
+}
+body.tabs-icons #extension-pins.more-before.more-after {
+  mask-image: linear-gradient(to bottom, transparent, #000 14px, #000 calc(100% - 14px), transparent);
 }
 
 #extensions-popover {
