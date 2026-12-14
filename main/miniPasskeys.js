@@ -346,3 +346,36 @@ ipc.handle('passkeyDelete', function (e, id) {
     await miniPasskeys.write(content)
   })
 })
+
+/*
+Settings › Passwords › Advanced › Delete all passkeys: this Mac's passkeys gone, passwords kept, after a yes in
+Mini's dialog and Touch ID. Only Settings asks; a store that can't be read is set aside as .unreadable.
+*/
+ipc.on('deleteAllPasskeys', async function (e) {
+  let url = ''
+  try { url = e.sender.getURL() } catch (err) {}
+  if (!url.startsWith('mini://app/pages/settings/')) return
+  const win = miniPasskeys.windowOf(e.sender)
+  const passkeys = await miniPasskeys.index().catch(() => null)
+  const count = passkeys ? passkeys.length : null
+  if (count === 0) {
+    await miniDialog.show(win, { kind: 'info', title: l('passkeysDeleteAllNone'), buttons: [l('dialogConfirmButton')] })
+    return
+  }
+  const answer = await miniDialog.show(win, {
+    kind: 'warning',
+    title: l('passkeysDeleteAllTitle'),
+    detail: count === null ? l('passkeysDeleteAllDetail')
+      : count === 1 ? l('passkeysDeleteAllDetailOne') : l('passkeysDeleteAllDetailCount').replace('%n', count),
+    buttons: [l('passwordsDeleteAllButton'), l('dialogSkipButton')],
+    defaultId: 0,
+    cancelId: 1,
+    danger: true
+  })
+  if (answer.response !== 0) return
+  if (!(await passwordProof.askAlways(l('passkeysDeleteAllReason')))) return
+  await miniPasskeys.serially(async function () {
+    await miniPasskeys.read().catch(() => fsPromises.rename(passkeyFilePath, passkeyFilePath + '.unreadable').catch(() => {}))
+    await miniPasskeys.write({ version: 1, passkeys: [] })
+  })
+})

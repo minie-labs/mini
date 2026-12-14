@@ -16,6 +16,7 @@ Search's. What Mini had at its first version is listed by area under **Mini 1.0*
   the bar's left end, after the window's buttons and before the task icon (and the address, when it's always
   shown), rather than at its right end. Off unless turned on.
 - Look Up on the page's right-click menu (macOS): with text selected, the first item opens the system's dictionary panel for it, as in Safari. Tiny Window's menu has it too.
+- Settings › Passwords › Advanced: Delete all saved passwords (with a box to take the passkeys too) and Delete all passkeys. Each asks in Mini's dialog, then Touch ID; a store that can't be read is set aside as `.unreadable`, not deleted.
 
 ### Changed
 

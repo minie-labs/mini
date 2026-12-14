@@ -272,6 +272,14 @@ window.addEventListener('message', function (e) {
     ipc.send('showCredentialList')
   }
 
+  // Settings › Passwords › Delete All Saved Passwords (main/keychainService.js asks first)
+  if (e.data?.message === 'deleteAllPasswords') {
+    ipc.send('deleteAllPasswords')
+  }
+  if (e.data?.message === 'deleteAllPasskeys') {
+    ipc.send('deleteAllPasskeys')
+  }
+
   // Settings › Privacy › Custom filters: open customFilters.txt, or show it in the folder (main/filtering.js)
   if (e.data?.message === 'customFilters' && ['open', 'reveal'].includes(e.data.action)) {
     ipc.send('customFilters', e.data.action)
