@@ -21,9 +21,9 @@ async function startNewTask () {
   if (modalMode.enabled() || newTaskInline.isOpen()) {
     return
   }
-  // in a private window, a private task, at once (File > New Task and the task menu's are greyed out there)
+  // in a private window, a private task (File > New Task and the task menu's are greyed out there)
   if (browserUI.inPrivateWindow()) {
-    browserUI.addTask({ private: true })
+    startPrivateTask()
     return
   }
   tabEditor.hide()
@@ -38,13 +38,27 @@ async function startNewTask () {
   })
 }
 
+// a private task, named first as any task is, in the tabs' place: its own icon, no Signed in / Signed out
+async function startPrivateTask () {
+  if (modalMode.enabled() || newTaskInline.isOpen()) {
+    return
+  }
+  tabEditor.hide()
+  const sidebar = require('sidebar.js')
+  if (sidebar.folded && !sidebar.peeking) {
+    await sidebar.startPeek()
+  }
+  newTaskInline.open('private', function (name) {
+    browserUI.addTask({ private: true, name: name || null })
+    tabEditor.show(tabs.getSelected())
+  }, { private: true })
+}
+
 function initialize () {
   keybindings.defineShortcut('addTask', startNewTask)
   ipcRenderer.on('addTask', startNewTask) // the menu bar's New Task, and the task menu's
-  // New Private Task (the menu bar's, the task menu's): one in this window, at once, in front
-  ipcRenderer.on('addPrivateTask', function () {
-    browserUI.addTask({ private: true })
-  })
+  // New Private Task (the menu bar's, the task menu's): named first, then in this window, in front
+  ipcRenderer.on('addPrivateTask', startPrivateTask)
 
   // shift+mod+E: the task menu
   keybindings.defineShortcut('toggleTasks', function () {

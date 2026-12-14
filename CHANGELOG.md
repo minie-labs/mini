@@ -8,6 +8,16 @@ gets its line when it's merged. When a version ships, the section takes its numb
 Mini is built on [Min](https://github.com/minbrowser/min); much of its design and behaviour follows
 Search's. What Mini had at its first version is listed by area under **Mini 1.0** below.
 
+## Unreleased
+
+### Changed
+
+- New Private Task asks for the task's name first, in the tabs' place, as New Task does: with the private icon,
+  and no Signed in / Signed out (a private task's cookies and sign-ins are its own, kept only while it's open).
+  It used to be made at once, unnamed. The same in a private window, where every new task is private.
+- The "…" at the end of the address field, beside History and Bookmarks, is three solid dots, as heavy as the
+  icons beside it, rather than outlined rings that looked faint next to them.
+
 ## Mini 0.1.0-rc.11 (14 December 2026)
 
 ### Highlights
