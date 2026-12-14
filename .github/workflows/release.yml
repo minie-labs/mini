@@ -243,12 +243,13 @@ jobs:
         merge-multiple: true
     - name: the Mac packages are there
       run: ls packages/*-mac-arm64.zip packages/*-mac-x86.zip
-    # the release notes: this version's section of the changelog (Unreleased, until it's given a number)
+    # the release notes: this version's section of the changelog (Unreleased, until it's given a number),
+    # without the groups that are What's New's own (scripts/buildWhatsNew.js: their icons and setting keys).
+    # Nothing in the awk program below may have an apostrophe: it's in single quotes, and one ended it (rc.11)
     - name: release notes
       run: |
         awk -v v="${GITHUB_REF_NAME#v}" '
           /^## / { if (found) exit; if (index($0, v) || $0 ~ /Unreleased/) { found = 1; next } }
-          # not Settings › What's New's own groups (scripts/buildWhatsNew.js): its icons and setting keys
           found && /^### / { skip = ($0 ~ /^### (Highlights|New Settings|Also New)$/) }
           found && !skip { print }
         ' CHANGELOG.md > notes.md
