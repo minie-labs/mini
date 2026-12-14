@@ -24,6 +24,7 @@ Search's. What Mini had at its first version is listed by area under **Mini 1.0*
   It used to be made at once, unnamed. The same in a private window, where every new task is private.
 - The "…" at the end of the address field, beside History and Bookmarks, is three solid dots, as heavy as the
   icons beside it, rather than outlined rings that looked faint next to them.
+- The saved-login list under a sign-in field: this page's logins first, then, under a quiet "Other accounts on spacefix.io" line, the ones saved on other parts of the site. At its foot, Manage Passwords… (Mini's list of them) and where they're kept ("From your keychain", or the password manager's name).
 
 ### Fixed
 

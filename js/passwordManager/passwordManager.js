@@ -150,10 +150,14 @@ const PasswordManagers = {
         }
 
         const passwordDomain = passwordUrlUtils.getSavedKeyForUrl(frameURLObject)
+        // where the logins are kept, named at the foot of the list (Mini's own: the keychain)
+        const source = manager.getLogins ? 'keychain' : manager.name
         const sendMatch = credentials => webviews.callAsync(tab, 'sendToFrame', [frameId, 'password-autofill-match', {
           credentials,
           hostname: frameURLObject.hostname,
-          automatic
+          automatic,
+          source,
+          site: passwordUrlUtils.siteOf(frameURLObject.hostname)
         }])
 
         // Mini's own: the logins without their passwords (no keychain), each password read once it's chosen
@@ -181,11 +185,7 @@ const PasswordManagers = {
 
         manager.getSuggestions(passwordDomain).then(credentials => {
           if (credentials != null) {
-            webviews.callAsync(tab, 'sendToFrame', [frameId, 'password-autofill-match', {
-              credentials,
-              hostname: frameURLObject.hostname,
-              automatic
-            }])
+            sendMatch(credentials)
           }
         }).catch(e => {
           console.error('Failed to get password suggestions: ' + e.message)
