@@ -154,6 +154,8 @@ stop the other preload scripts after it (scripts/buildPreload.js puts them in on
   /* ---- the list of saved logins, under a field ---- */
 
   let savedLogins = null // this page's, once looked up: [{ username, domain, password? }]
+  let loginsSource = null // where they're kept: 'keychain' (Mini's own) or the password manager's name
+  let loginsSite = null // the site the page's host belongs to (spacefix.io for app.spacefix.io)
   let passkeyOffers = [] // this site's passkeys, while the site waits for one (js/preload/passkeys.js)
   let currentList = null
 
@@ -177,7 +179,7 @@ stop the other preload scripts after it (scripts/buildPreload.js puts them in on
     name.textContent = cred.username || '—'
     name.style.cssText = 'white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 500;'
     const where = document.createElement('span')
-    where.textContent = cred.passkey ? 'Passkey' : (cred.domain && cred.domain !== window.location.hostname.replace(/^www\./, '') ? cred.domain + ' · ' : '') + '••••••••'
+    where.textContent = cred.passkey ? 'Passkey' : (cred.domain && cred.domain.replace(/^www\./, '') !== thisHost() ? cred.domain + ' · ' : '') + '••••••••'
     where.style.cssText = 'white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 11.5px; color: ' + (dark ? '#949494' : '#737373')
     text.append(name, where)
     item.append(icon, text)
@@ -214,6 +216,63 @@ stop the other preload scripts after it (scripts/buildPreload.js puts them in on
   // a passkey: its account, and "Passkey" under it; choosing it signs in (Touch ID first)
   function addPasskeyOption (parent, passkey, dark) {
     addOption(parent, { username: passkey.userName || passkey.displayName, domain: null, passkey: passkey.id }, dark)
+  }
+
+  const thisHost = () => window.location.hostname.replace(/^www\./, '')
+  // a shield with a tick in its middle, drawn as the key is (beside where the logins are kept, at the list's foot)
+  function shieldIcon (size, strokeWidth) {
+    const svg = document.createElementNS(SVG, 'svg')
+    ;[['width', size], ['height', size], ['viewBox', '0 0 24 24'], ['fill', 'none'], ['stroke', 'currentColor'],
+      ['stroke-width', strokeWidth], ['stroke-linecap', 'round'], ['stroke-linejoin', 'round'], ['aria-hidden', 'true'],
+      ['focusable', 'false']].forEach(([k, v]) => svg.setAttribute(k, v))
+    svg.style.flex = 'none'
+    ;['M12 3l7 2.8v5.4c0 4.4-2.9 8.3-7 9.8-4.1-1.5-7-5.4-7-9.8V5.8L12 3z', 'M9 12.2l2.1 2.1 4-4.2'].forEach(function (d) {
+      const path = document.createElementNS(SVG, 'path')
+      path.setAttribute('d', d)
+      svg.appendChild(path)
+    })
+    return svg
+  }
+
+  // a quiet line in the list: what follows is another part of the site
+  function addHeading (parent, text, dark) {
+    const heading = document.createElement('div')
+    heading.textContent = text
+    heading.style.cssText = 'margin-top: 3px; padding: 6px 9px 2px; border-top: 0.5px solid ' + (dark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.08)') + '; font-size: 11px; color: ' + (dark ? '#7a7a7a' : '#8a8a8a') + '; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;'
+    parent.appendChild(heading)
+  }
+
+  // the foot: Manage Passwords… (Mini's list of them), and where these are kept
+  function addFooter (parent, dark) {
+    const foot = document.createElement('div')
+    foot.style.cssText = 'display: flex; align-items: center; gap: 8px; margin-top: 3px; padding: 6px 9px; border-top: 0.5px solid ' + (dark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.08)') + '; border-radius: 0 0 8px 8px; cursor: default; transition: background-color 0.12s;'
+    const icon = keyIcon(13, 1.75)
+    icon.style.flex = 'none'
+    icon.style.color = dark ? '#949494' : '#737373'
+    const label = document.createElement('span')
+    label.textContent = 'Manage Passwords…'
+    label.style.cssText = 'flex: 1; font-size: 12.5px; white-space: nowrap; color: ' + (dark ? '#c8c8c8' : '#3a3a3a')
+    foot.append(icon, label)
+    if (loginsSource) {
+      const from = document.createElement('span')
+      from.style.cssText = 'flex: none; display: inline-flex; align-items: center; gap: 3px; font-size: 11px; white-space: nowrap; color: ' + (dark ? '#7a7a7a' : '#8a8a8a')
+      from.append(shieldIcon(13, 1.9), loginsSource === 'keychain' ? 'From your keychain' : 'From ' + loginsSource)
+      foot.appendChild(from)
+    }
+    foot.addEventListener('mouseenter', function (e) {
+      if (e.isTrusted) foot.style.backgroundColor = dark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.04)'
+    })
+    foot.addEventListener('mouseleave', function (e) {
+      if (e.isTrusted) foot.style.backgroundColor = 'transparent'
+    })
+    foot.addEventListener('mousedown', function (e) {
+      if (!e.isTrusted) return
+      e.preventDefault()
+      e.stopPropagation()
+      removeList()
+      ipc.send('showCredentialList')
+    })
+    parent.appendChild(foot)
   }
 
   function showList (field) {
@@ -262,10 +321,18 @@ stop the other preload scripts after it (scripts/buildPreload.js puts them in on
     window.addEventListener('scroll', place, true)
     list._stop = () => window.removeEventListener('scroll', place, true)
 
-    // passkeys first, then the login sent on the step before, then the rest
+    // passkeys first, then this host's logins (the one sent on the step before at their top), then, under a
+    // quiet line, the rest of the site's (as Search's list has them)
     passkeys.forEach(passkey => addPasskeyOption(list, passkey, dark))
     const ordered = logins.slice().sort((a, b) => (b.username === lastUsername) - (a.username === lastUsername))
-    ordered.forEach(cred => addOption(list, cred, dark))
+    const here = c => !c.domain || c.domain.replace(/^www\./, '') === thisHost()
+    ordered.filter(here).forEach(cred => addOption(list, cred, dark))
+    const elsewhere = ordered.filter(c => !here(c))
+    if (elsewhere.length) {
+      if (list.childNodes.length) addHeading(list, 'Other accounts on ' + (loginsSite || thisHost()), dark)
+      elsewhere.forEach(cred => addOption(list, cred, dark))
+    }
+    addFooter(list, dark)
     document.documentElement.appendChild(list)
     currentList = list
     requestAnimationFrame(function () {
@@ -415,6 +482,8 @@ stop the other preload scripts after it (scripts/buildPreload.js puts them in on
     if (!data || data.hostname !== window.location.hostname) return
     lookupPending = false
 
+    if (data.source) loginsSource = data.source
+    if (data.site) loginsSite = data.site
     if (data.automatic) {
       savedLogins = data.credentials || []
       // a field in focus already (pages that focus their first field as they load): its list now

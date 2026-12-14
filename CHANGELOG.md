@@ -8,6 +8,12 @@ gets its line when it's merged. When a version ships, the section takes its numb
 Mini is built on [Min](https://github.com/minbrowser/min); much of its design and behaviour follows
 Search's. What Mini had at its first version is listed by area under **Mini 1.0** below.
 
+## Unreleased
+
+### Changed
+
+- The saved-login list under a sign-in field: this page's logins first, then, under a quiet "Other accounts on spacefix.io" line, the ones saved on other parts of the site. At its foot, Manage Passwords… (Mini's list of them) and where they're kept ("From your keychain", or the password manager's name).
+
 ## Mini 0.1.0-rc.11 (14 December 2026)
 
 ### Highlights
