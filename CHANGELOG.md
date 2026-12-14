@@ -24,6 +24,12 @@ Search's. What Mini had at its first version is listed by area under **Mini 1.0*
 - The "…" at the end of the address field, beside History and Bookmarks, is three solid dots, as heavy as the
   icons beside it, rather than outlined rings that looked faint next to them.
 
+### Fixed
+
+- A tab moved to a new window, or to a new task, takes its page with it as it is, a video playing on, rather than
+  loading it again there. (Not between an ordinary task and a private or signed-out one, which keep their
+  cookies apart: there it loads again.)
+
 ## Mini 0.1.0-rc.11 (14 December 2026)
 
 ### Highlights

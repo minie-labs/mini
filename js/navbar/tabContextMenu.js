@@ -17,17 +17,28 @@ const readerView = require('readerView.js')
 const urlParser = require('util/urlParser.js')
 
 // a tab out of the task it's in, as it was (its page let go): for another task, or another window
-function detach (tabId) {
+/*
+A tab taken out of its task to go elsewhere. Its page goes with it, as it is (a video playing on), when where it
+goes keeps its cookies in the same place: the ordinary store, from an ordinary task to an ordinary one
+(main/viewManager.js, handOverView). A private or signed-out task has a store of its own, which a page can't
+change, so a tab going to or from one loads again there. A tab asleep has no page to take.
+*/
+function detach (tabId, to = { ordinary: false }) {
   const tab = Object.assign({}, tabs.get(tabId), { selected: false })
+  if (to.ordinary && !tab.private && webviews.hasViewForTab(tabId) && webviews.partitionForTab(tabId) === 'persist:webcontent') {
+    ipc.sendSync('handOverView', tabId)
+  }
   browserUI.closeTab(tabId, false)
   return tab
 }
+
 
 function moveToTask (tabId, taskId) {
   const target = tasks.get(taskId)
   if (!target || target.tabs.has(tabId)) {
     return
   }
+  // (not shown there until that task is: its page would play on unseen meanwhile, so it loads again then)
   target.tabs.add(detach(tabId), { atEnd: true })
   require('sidebar.js').renderTasks()
 }
@@ -46,7 +57,7 @@ function moveToNewTask (tabId) {
     if (!tabs.has(tabId)) {
       return
     }
-    const tab = detach(tabId)
+    const tab = detach(tabId, { ordinary: signedOut !== true })
     const index = tasks.getIndex(tasks.getSelected().id) + 1
     const taskId = tasks.add({ name: name || null, icon: icon, signedOut: signedOut === true }, index)
     tasks.get(taskId).tabs.add(Object.assign(tab, { selected: true }))
@@ -163,7 +174,7 @@ const tabContextMenu = {
           index = tasks.getIndex(tasks.getSelected().id) + 1
         }
         const newTask = tasks.get(tasks.add({ icon: 'house' }, index))
-        newTask.tabs.add(detach(tabId))
+        newTask.tabs.add(detach(tabId, { ordinary: true }))
         ipc.send('newWindow', { initialTask: newTask.id })
         browserUI.switchToTask(tasks.getSelected().id)
       }
