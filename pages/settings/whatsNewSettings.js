@@ -8,7 +8,7 @@ And in Settings › About, the switch for the card after updates (main/miniUpdat
 */
 ;(function () {
   // what a new setting is until it's been changed: on, unless it's listed here as off
-  var onUntilChanged = { showWhatsNewAfterUpdate: true, linkStatus: true }
+  var onUntilChanged = { showWhatsNewAfterUpdate: true, linkStatus: true, extensionsPinCap: true }
 
   function el (tag, className, text) {
     var e = document.createElement(tag)

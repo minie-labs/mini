@@ -12,17 +12,29 @@ Search's. What Mini had at its first version is listed by area under **Mini 1.0*
 
 ### Highlights
 
-- `carbon:password` **Passkeys**: Sign up and sign in with a passkey: Mini keeps it on this Mac and asks for Touch ID, where sites used to wait with nothing on screen.
-- `mini:qr` **Create QR Code**: Any page's address as a QR code: point your phone's camera at it and the page opens there.
-- `carbon:edit` **Any address you like**: Edit the address under the code and it redraws as you type, for a page on the same site or another.
-- `carbon:download` **Copy or save it**: Copy the picture to paste into a message or document, or download it as a PNG to print or share.
+- `carbon:password` **Passkeys**: Sign up and sign in with a passkey. Mini keeps it on this Mac and asks for Touch ID, where sites used to wait with nothing on screen.
+- `carbon:user-identification` **Passwords that fill and save**: Your saved logins show up on Google's sign-in and on two-step sign-ins, and Mini offers to save passwords on sites that sign in by script.
+- `mini:qr` **Create QR Code**: Any page's or link's address as a QR code your phone's camera opens. Edit the address, then copy the picture or save it as a PNG.
+- `carbon:security` **Opens without a warning**: Mini for Mac is signed with a Developer ID and notarized by Apple, so a download opens straight away.
+- `mini:puzzle` **A tidy extensions bar**: Up to 2 pinned extensions across the top and 3 down the side; the rest wait first in the puzzle-piece menu, still pinned.
+- `carbon:cursor-1` **Move the window from anywhere**: Drag the column's empty space, or the window's top edge while the tabs are folded away.
+
+### New Settings
+
+- `mini:puzzle` extensionsPinCap **Keep the bar to a few pinned extensions**: Off, every pinned extension stays in the bar, in a strip that shows four and scrolls.
+- `carbon:download` showDownloadsButton **Downloads button, always**: The downloads button stays in the bar, even with nothing downloaded.
+- `carbon:open-panel-left` columnPageColor **Column in the page's colour**: The tabs down the side on the same colour as an empty page, and the frame round a card too.
 
 ### Also New
 
-- Create QR Code is in a tab's menu, the site's menu, and the page's own: right-click a page, or a link for that link's code.
-- The code is drawn in round dots with rounded corners and Mini's fox in the middle, still readable by any camera.
-- It stays black on white in dark mode, as cameras read it best.
-- A downloaded code is named after its site (qrcode_github.com.png) and saved in Downloads unless you choose elsewhere.
+- Passkeys are listed in Saved Passwords, where you can delete them, and in a sign-in field's list of saved logins.
+- A saved login is offered on both steps of a sign-in that asks for the email first, with that account first.
+- The bookmarks button is filled while the page you're on is bookmarked.
+- In dark mode an empty new tab is the tab bar's own grey, and the address field a step lighter.
+- The Update available pill across the top is smaller, and brightens under the pointer.
+- A click on the column's empty space closes the extensions, downloads and bookmarks popovers.
+- QR codes stay black on white in dark mode, and download named after their site.
+- Deleting a bookmark from the address field's star removes it.
 
 ### Added
 
@@ -51,6 +63,8 @@ Search's. What Mini had at its first version is listed by area under **Mini 1.0*
 
 ### Changed
 
+- Mini for Mac is signed with a Developer ID and notarized by Apple, the app and its disk image, so a download
+  opens without macOS's warning about an unidentified developer.
 - The line between the tab column and the page, and between Settings' list and its pages, is half as thick (0.5pt).
 - In dark mode an empty new tab is the tab bar's own grey, the two one surface: the veil that fades a page back
   behind the address field darkened the empty tab to near black. It's still there over a page and a dialog.
