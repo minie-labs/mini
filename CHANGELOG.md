@@ -12,7 +12,21 @@ Search's. What Mini had at its first version is listed by area under **Mini 1.0*
 
 ### Added
 
-- Look Up on the page's right-click menu (macOS): with text selected, the first item opens the system's dictionary panel for it, as in Safari. Tiny Window's menu has it too.
+## Unreleased
+
+### Changed
+
+- New Private Task asks for the task's name first, in the tabs' place, as New Task does: with the private icon,
+  and no Signed in / Signed out (a private task's cookies and sign-ins are its own, kept only while it's open).
+  It used to be made at once, unnamed. The same in a private window, where every new task is private.
+- The "…" at the end of the address field, beside History and Bookmarks, is three solid dots, as heavy as the
+  icons beside it, rather than outlined rings that looked faint next to them.
+
+### Fixed
+
+- A tab moved to a new window, or to a new task, takes its page with it as it is, a video playing on, rather than
+  loading it again there. (Not between an ordinary task and a private or signed-out one, which keep their
+  cookies apart: there it loads again.)
 
 ## Mini 0.1.0-rc.11 (14 December 2026)
 

@@ -26,7 +26,7 @@ jobs:
     # what's built and released: the tag's commit, or for a release made on GitHub, the version's commit
     outputs:
       sha: ${{ steps.version.outputs.sha || github.sha }}
-      skip: ${{ steps.made-on-github.outputs.skip }}
+      skip: ${{ steps.made-on-github.outputs.skip || steps.published.outputs.skip }}
     permissions:
       contents: write
     steps:
@@ -86,6 +86,23 @@ jobs:
         git config user.email "${ACTOR_ID}+${ACTOR}@users.noreply.github.com"
         bun scripts/release.js "$version" --github-release
         echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+    # a release already published with its packages (its tag's own run did it, or they were put on by hand):
+    # nothing to build again. Publishing a release by hand starts this workflow (the release event), and it
+    # rebuilt every package for a release that had them (0.1.0-rc.11)
+    - name: a release that has its packages already
+      id: published
+      if: github.event_name == 'release'
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        if gh release view "${GITHUB_REF_NAME}" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | grep -q -- '-mac-arm64\.zip$'; then
+          echo "::notice::${GITHUB_REF_NAME} has its packages already: nothing built again"
+          echo "skip=true" >> "$GITHUB_OUTPUT"
+        fi
+    # the release notes made now, before anything is built, so a problem with them stops the release in
+    # seconds rather than after every package (scripts/releaseNotes.js)
+    - name: the release notes can be made
+      run: bun scripts/releaseNotes.js "${GITHUB_REF_NAME}" "$RUNNER_TEMP/notes.md"
 
   build:
     needs: guard
@@ -244,16 +261,12 @@ jobs:
     - name: the Mac packages are there
       run: ls packages/*-mac-arm64.zip packages/*-mac-x86.zip
     # the release notes: this version's section of the changelog (Unreleased, until it's given a number),
-    # without the groups that are What's New's own (scripts/buildWhatsNew.js: their icons and setting keys).
-    # Nothing in the awk program below may have an apostrophe: it's in single quotes, and one ended it (rc.11)
+    # without What's New's own groups (scripts/releaseNotes.js)
+    - uses: oven-sh/setup-bun@v2
+      with:
+        bun-version-file: package.json
     - name: release notes
-      run: |
-        awk -v v="${GITHUB_REF_NAME#v}" '
-          /^## / { if (found) exit; if (index($0, v) || $0 ~ /Unreleased/) { found = 1; next } }
-          found && /^### / { skip = ($0 ~ /^### (Highlights|New Settings|Also New)$/) }
-          found && !skip { print }
-        ' CHANGELOG.md > notes.md
-        test -s notes.md || echo "Mini ${GITHUB_REF_NAME}" > notes.md
+      run: bun scripts/releaseNotes.js "${GITHUB_REF_NAME}" notes.md
     - name: publish the release
       if: github.event_name != 'release'
       env:

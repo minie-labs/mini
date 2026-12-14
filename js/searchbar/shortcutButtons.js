@@ -10,7 +10,7 @@ const icons = require('util/icons.js')
 const shortcuts = [
   { icon: 'history', label: 'searchHistory', text: '!history ' },
   { icon: 'bookmark', label: 'searchBookmarks', text: '!bookmarks ' },
-  { icon: 'more', label: 'showMoreBangs', text: '!' }
+  { icon: 'moreDots', label: 'showMoreBangs', text: '!' }
 ]
 
 function initialize () {
