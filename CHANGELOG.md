@@ -10,6 +10,20 @@ Search's. What Mini had at its first version is listed by area under **Mini 1.0*
 
 ## Unreleased
 
+### Added
+
+- Settings › Tabs › Advanced › Back, forward and reload on the left: with the tabs across the top, those three at
+  the bar's left end, after the window's buttons and before the task icon (and the address, when it's always
+  shown), rather than at its right end. Off unless turned on.
+
+### Changed
+
+- New Private Task asks for the task's name first, in the tabs' place, as New Task does: with the private icon,
+  and no Signed in / Signed out (a private task's cookies and sign-ins are its own, kept only while it's open).
+  It used to be made at once, unnamed. The same in a private window, where every new task is private.
+- The "…" at the end of the address field, beside History and Bookmarks, is three solid dots, as heavy as the
+  icons beside it, rather than outlined rings that looked faint next to them.
+
 ### Fixed
 
 - A tab moved to a new window, or to a new task, takes its page with it as it is, a video playing on, rather than
