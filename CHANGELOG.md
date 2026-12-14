@@ -12,7 +12,10 @@ Search's. What Mini had at its first version is listed by area under **Mini 1.0*
 
 ### Added
 
-## Unreleased
+- Settings › Tabs › Advanced › Back, forward and reload on the left: with the tabs across the top, those three at
+  the bar's left end, after the window's buttons and before the task icon (and the address, when it's always
+  shown), rather than at its right end. Off unless turned on.
+- Look Up on the page's right-click menu (macOS): with text selected, the first item opens the system's dictionary panel for it, as in Safari. Tiny Window's menu has it too.
 
 ### Changed
 
