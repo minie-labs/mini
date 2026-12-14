@@ -14,6 +14,7 @@
     "openImageInNewTab": "Open Image in New Tab",
     "openImageInNewPrivateTab": "Open Image in New Private Tab",
     "saveImageAs": "Save Image As",
+    "lookUp": "Look Up “%s”", //%s will be replaced with the selected text
     "searchWith": "Search with %s", //%s will be replaced with the name of the current search engine
     "copyLink": "Copy Link",
     "copyEmailAddress": "Copy Email Address",
@@ -136,6 +137,8 @@
     "newTaskInlineName": "Name",
     "newTaskInlineSignedIn": "Signed in wherever your other tasks are.",
     "newTaskInlineSignedOut": "Signed out, with cookies and sign-ins of its own.",
+    "newTaskInlinePrivateTitle": "New private task",
+    "newTaskInlinePrivate": "Private: its pages, cookies and sign-ins are kept only while it's open, and nothing is left behind.",
     "homeTaskName": "Mini", // the first task, always there
     "taskIconChoose": "Choose an icon",
     "defaultTaskName": "Task %n", //this is the name used for newly-created tasks; %n is replaced with a number ("task 1", "task 2", etc)
@@ -811,6 +814,8 @@
     "ssTabBarLineSub": "Across the top, a hairline between the tabs and the page",
     "ssColumnColor": "Column in the page's colour",
     "ssColumnColorSub": "The tabs down the side on the same colour as an empty page, rather than the window's darker frame",
+    "ssNavButtonsLeft": "Back, forward and reload on the left",
+    "ssNavButtonsLeftSub": "With the tabs across the top, at the bar's left end before the task icon, rather than at its right end",
     "ssBarButtons": "Buttons in the bar",
     "ssBarButtonsSub": "Their keys work either way: ⌘← ⌘→ ⌘R, ⌥⌘B bookmarks, ⌥⌘L downloads, ⌥⌘X extensions, ⇧⌘E tasks, ⌘, settings",
     "ssBarBack": "Back",

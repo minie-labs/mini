@@ -46,7 +46,42 @@ function getDefaultViewWebPreferences () {
   )
 }
 
+/*
+A page handed from one window or task to another (a tab's Move to New Window, Move to Task): its page goes on as it
+was, a video playing on, rather than being closed and loaded again. The window it leaves says so first
+('handOverView'), so its closing the tab takes the page out of that window without destroying it; the window
+or task it goes to then asks for its view, and is given this one, already loaded, its first request to load an
+address (the tab's own, or its history) passed over. Not taken within half a minute (the other side gone), it's
+destroyed after all, so nothing plays on unseen.
+*/
+const handingOver = new Map() // tab id -> timer
+
+ipc.on('handOverView', function (e, id) {
+  if (!viewMap[id]) {
+    e.returnValue = false
+    return
+  }
+  clearTimeout(handingOver.get(id))
+  handingOver.set(id, setTimeout(function () {
+    handingOver.delete(id)
+    if (viewStateMap[id] && viewStateMap[id].handedOver) destroyView(id)
+  }, 30 * 1000))
+  e.returnValue = true
+})
+
 function createView (existingViewId, id, webPreferences, boundsString, events) {
+  // a page handed over, its listeners still on it: taken as it is
+  if (viewMap[id] && viewStateMap[id] && viewStateMap[id].handedOver) {
+    clearTimeout(handingOver.get(id))
+    handingOver.delete(id)
+    viewStateMap[id].handedOver = false
+    // only the load that comes with taking it: anything later (an address typed) goes ahead
+    viewStateMap[id].skipNextLoad = true
+    setTimeout(function () {
+      if (viewStateMap[id]) viewStateMap[id].skipNextLoad = false
+    }, 2000)
+    return viewMap[id]
+  }
   if (viewStateMap[id]) {
     console.warn("Creating duplicate view")
   }
@@ -380,6 +415,8 @@ function destroyView (id) {
   if (!viewMap[id]) {
     return
   }
+  // being handed over: out of its window, but kept (handOverView)
+  const keep = handingOver.has(id) && viewStateMap[id] && !viewStateMap[id].handedOver
 
   windows.getAll().forEach(function (window) {
     const state = windows.getState(window)
@@ -393,6 +430,11 @@ function destroyView (id) {
       }
     }
   })
+  if (keep) {
+    viewStateMap[id].handedOver = true
+    return
+  }
+
   viewMap[id].webContents.destroy()
 
   delete viewMap[id]
@@ -667,6 +709,11 @@ ipc.on('restoreViewHistory', function (e, args) {
   const win = windows.windowFromContents(e.sender)?.win
   const view = viewMap[args.id]
   if (!view) return
+  // a page handed over has its history already
+  if (viewStateMap[args.id] && viewStateMap[args.id].skipNextLoad) {
+    viewStateMap[args.id].skipNextLoad = false
+    return
+  }
   const entries = (args.entries || []).filter(entry => entry && typeof entry.url === 'string' && /^(https?|file|mini|chrome-extension):/i.test(entry.url))
   if (entries.length !== (args.entries || []).length || !entries.length) {
     // something in it a page can't be opened at: just the page it was on
@@ -691,6 +738,11 @@ ipc.on('restoreViewHistory', function (e, args) {
 
 ipc.on('loadURLInView', function (e, args) {
   const win = windows.windowFromContents(e.sender)?.win
+  // a page handed over is loaded already
+  if (viewStateMap[args.id] && viewStateMap[args.id].skipNextLoad) {
+    viewStateMap[args.id].skipNextLoad = false
+    return
+  }
   loadURLInView(args.id, args.url, win)
 })
 

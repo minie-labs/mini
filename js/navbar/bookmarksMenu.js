@@ -330,6 +330,8 @@ async function markButton () {
   const b = button()
   if (!b) return
   const id = ++marking
+  // (between tasks, a moment with no tab list: a tab moved to a new window, the task it leaves closing)
+  if (typeof tabs === 'undefined' || !tabs) return
   const tab = tabs.get(tabs.getSelected())
   const pageURL = tab && !tab.private ? bookmarks.addressToKeep(tab.url) : null
   const kept = pageURL ? await bookmarks.isBookmarked(pageURL).catch(() => false) : false

@@ -12,7 +12,26 @@ Search's. What Mini had at its first version is listed by area under **Mini 1.0*
 
 ### Added
 
+- Settings › Tabs › Advanced › Back, forward and reload on the left: with the tabs across the top, those three at
+  the bar's left end, after the window's buttons and before the task icon (and the address, when it's always
+  shown), rather than at its right end. Off unless turned on.
+- Look Up on the page's right-click menu (macOS): with text selected, the first item opens the system's dictionary panel for it, as in Safari. Tiny Window's menu has it too.
 - Settings › Passwords › Advanced: Delete all saved passwords (with a box to take the passkeys too) and Delete all passkeys. Each asks in Mini's dialog, then Touch ID; a store that can't be read is set aside as `.unreadable`, not deleted.
+
+### Changed
+
+- New Private Task asks for the task's name first, in the tabs' place, as New Task does: with the private icon,
+  and no Signed in / Signed out (a private task's cookies and sign-ins are its own, kept only while it's open).
+  It used to be made at once, unnamed. The same in a private window, where every new task is private.
+- The "…" at the end of the address field, beside History and Bookmarks, is three solid dots, as heavy as the
+  icons beside it, rather than outlined rings that looked faint next to them.
+- The saved-login list under a sign-in field: this page's logins first, then, under a quiet "Other accounts on spacefix.io" line, the ones saved on other parts of the site. At its foot, Manage Passwords… (Mini's list of them) and where they're kept ("From your keychain", or the password manager's name).
+
+### Fixed
+
+- A tab moved to a new window, or to a new task, takes its page with it as it is, a video playing on, rather than
+  loading it again there. (Not between an ordinary task and a private or signed-out one, which keep their
+  cookies apart: there it loads again.)
 
 ## Mini 0.1.0-rc.11 (14 December 2026)
 

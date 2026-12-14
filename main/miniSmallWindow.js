@@ -327,6 +327,12 @@ const miniSmallWindow = {
     const contents = entry.view.webContents
     const history = contents.navigationHistory
     const sections = []
+    // Look Up: macOS's dictionary panel for the selection
+    if (process.platform === 'darwin' && params.selectionText && params.selectionText.trim()) {
+      const one = params.selectionText.trim().replace(/\s+/g, ' ')
+      const shown = one.length > 22 ? one.slice(0, 21).trimEnd() + '…' : one
+      sections.push([{ label: l('lookUp').replace('%s', shown), click: () => contents.showDefinitionForSelection() }])
+    }
     if (params.linkURL && /^(https?|file|mailto):/i.test(params.linkURL)) {
       sections.push([
         { label: l('smallWindowOpenLink'), click: () => miniSmallWindow.toBrowser(entry, 'addTab', { url: params.linkURL }) },
