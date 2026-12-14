@@ -29,6 +29,8 @@ Search's. What Mini had at its first version is listed by area under **Mini 1.0*
 
 ### Fixed
 
+- A page without a title of its own no longer keeps the last page's name in its tab and the window (Settings,
+  say, after going from Settings to such a page): its address shows instead.
 - A tab moved to a new window, or to a new task, takes its page with it as it is, a video playing on, rather than
   loading it again there. (Not between an ordinary task and a private or signed-out one, which keep their
   cookies apart: there it loads again.)
