@@ -8,7 +8,26 @@ gets its line when it's merged. When a version ships, the section takes its numb
 Mini is built on [Min](https://github.com/minbrowser/min); much of its design and behaviour follows
 Search's. What Mini had at its first version is listed by area under **Mini 1.0** below.
 
-## Unreleased
+## Mini 0.1.0-rc.12 (14 December 2026)
+
+### Highlights
+
+- `carbon:notebook` **Look Up**: Select a word, right-click, and Look Up shows macOS's dictionary for it, right over the page.
+- `carbon:play` **Move a tab without a reload**: Move to New Window or New Task takes the page as it is, so a video keeps playing.
+- `carbon:password` **A clearer list of saved logins**: This page's logins come first, then the rest of the site's under their own line, with Manage Passwords… at the foot.
+- `carbon:view-off` **Name a private task first**: New Private Task asks for a name, as New Task does, then opens it.
+- `carbon:trash-can` **Delete all passwords or passkeys**: In Settings › Passwords › Advanced, after a yes and Touch ID.
+
+### New Settings
+
+- `carbon:arrow-left` navButtonsLeft **Back, forward and reload on the left**: With the tabs across the top, the three buttons at the bar's left end, before the task icon.
+
+### Also New
+
+- A page without a title of its own shows its address in its tab, not the last page's name.
+- The "…" at the end of the address field is three solid dots, as heavy as the icons beside it.
+- The page as a card sits under Line under the tab bar in Settings › Appearance.
+- The list of saved logins says where they're kept: your keychain, 1Password or Bitwarden.
 
 ### Added
 
