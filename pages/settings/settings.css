@@ -38,7 +38,7 @@ body * {
   flex-direction: column;
   gap: 2px;
   background: var(--frame);
-  border-right: 1px solid var(--hairline);
+  border-right: 0.5px solid var(--hairline);
   -webkit-user-select: none;
 }
 

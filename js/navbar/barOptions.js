@@ -11,6 +11,9 @@ unticked), as in Search; their keys and menu items work either way (⌘←, ⌘�
 popover or menu opened from the keyboard pointing where its button would be (js/util/anchorRect.js).
 
 And from Settings › Tabs › Advanced: Dim tabs that aren't loaded (on unless turned off; css/barOptions.css).
+
+And Settings › Appearance › Advanced › Column in the page's colour (off unless turned on; css/barOptions.css): the tabs
+down the side on the page's own colour, the empty page's, rather than the window's darker frame.
 */
 
 const settings = require('util/settings/settings.js')
@@ -43,6 +46,7 @@ module.exports = {
     // the line under the tabs across the top (off unless turned on)
     settings.listen('tabBarLine', value => document.body.classList.toggle('no-tab-bar-line', value !== true))
     settings.listen('dimUnloadedTabs', value => document.body.classList.toggle('no-dim-unloaded', value === false))
+    settings.listen('columnPageColor', value => document.body.classList.toggle('column-page-color', value === true))
     barButtons.forEach(function (name) {
       const key = 'show' + name.charAt(0).toUpperCase() + name.slice(1) + 'Button'
       settings.listen(key, value => document.body.classList.toggle('hide-' + name + '-button', value === false))

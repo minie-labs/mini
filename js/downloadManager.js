@@ -10,7 +10,8 @@ line under it (how much of how much has come and about how long is left; its siz
 its own ring and a stop in it while it comes in, or a magnifier that shows it in the Finder once done. A
 finished one opens with a click and can be dragged out; a right-click has Open, Show in Finder, Copy Address,
 Remove From List and Stop. Clear, at the head, takes away the finished and failed ones. The list stays
-until cleared, as Safari's; the button goes once it's empty.
+until cleared, as Safari's; the button goes once it's empty, unless Settings › Appearance › Buttons in the bar
+› Downloads keeps it there (off unless ticked), its popover then saying there are none.
 
 Every download is also kept, across launches, for the Downloads page (pages/downloads, js/miniPages.js):
 until removed or cleared there, the newest 500. The popover's own list is this launch's, as Safari's is.
@@ -143,7 +144,7 @@ const downloadManager = {
     if (!b) return
     const all = Object.values(downloadManager.items)
     const active = all.filter(i => i.status === 'progressing')
-    b.hidden = all.length === 0
+    b.hidden = all.length === 0 && settings.get('showDownloadsButton') !== true
     const unknown = active.some(i => !i.size.total)
     b.classList.toggle('downloading', active.length > 0)
     b.classList.toggle('indeterminate', active.length > 0 && unknown)
@@ -199,7 +200,18 @@ const downloadManager = {
       downloadManager.close()
       require('browserUI.js').openDownloads()
     })
-    p.append(head, list, all)
+    // nothing to show (the button kept in the bar with no downloads): says so
+    const empty = document.createElement('div')
+    empty.className = 'downloads-popover-empty'
+    const emptyTitle = document.createElement('div')
+    emptyTitle.className = 'downloads-popover-empty-title'
+    emptyTitle.textContent = l('downloadsEmpty')
+    const emptySub = document.createElement('div')
+    emptySub.className = 'downloads-popover-empty-sub'
+    emptySub.textContent = l('downloadsEmptySub')
+    empty.append(emptyTitle, emptySub)
+    p.append(head, list, empty, all)
+    downloadManager.empty = empty
     document.body.appendChild(p)
     downloadManager.popover = p
     downloadManager.list = list
@@ -411,6 +423,10 @@ const downloadManager = {
       downloadManager.drawRow(path)
     })
     Array.from(list.children).forEach(row => { if (!wanted.includes(row.dataset.path)) row.remove() })
+    if (downloadManager.empty) {
+      downloadManager.empty.hidden = wanted.length > 0
+      list.hidden = wanted.length === 0
+    }
     downloadManager.clearButton.disabled = !Object.values(downloadManager.items).some(i => i.status !== 'progressing')
   },
   menu: function (path) {
@@ -505,8 +521,10 @@ const downloadManager = {
     ipc.on('download-info', (e, info) => downloadManager.received(info))
     // Safari's: ⌥⌘L shows the downloads (Settings › Keyboard & Mouse)
     keybindings.defineShortcut('downloadsPopover', function () {
-      if (Object.keys(downloadManager.items).length) downloadManager.toggle()
+      if (Object.keys(downloadManager.items).length || settings.get('showDownloadsButton') === true) downloadManager.toggle()
     })
+    // kept in the bar or not, as the setting changes
+    settings.listen('showDownloadsButton', () => downloadManager.updateButton())
   }
 }
 

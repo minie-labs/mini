@@ -26,6 +26,11 @@ const pageChrome = {
   },
   // the card's edge: a faint line, dark on a light page, light on a dark one
   edgeColor: function () {
+    // a little firmer with the frame in the page's own colour (Settings › Appearance › Advanced › Column in the
+    // page's colour), where the edge is all that sets the card apart (css/barOptions.css has the same)
+    if (settings.get('columnPageColor') === true) {
+      return nativeTheme.shouldUseDarkColors ? 'rgba(255,255,255,0.14)' : 'rgba(0,0,0,0.16)'
+    }
     return nativeTheme.shouldUseDarkColors ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.1)'
   },
   maskCSS: function (view) {

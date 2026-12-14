@@ -49,14 +49,45 @@ function pinned () {
   return settings.get('extensionsPinned') || []
 }
 
+/*
+How many pinned extensions the bar shows: 2 across the top (beside the tabs) and 3 down the side (in the
+column's foot, beside the tasks, bookmarks and settings: more and the last of those were pushed out of the
+column). The rest are listed first in the puzzle piece's menu, still pinned. Any number can be pinned; this is
+only how many are in the bar at once. Settings › Extensions › Keep the bar to a few pinned extensions, off: all
+of them in the bar, in a strip that scrolls (css/tabBar.css, extension-pins-scroll).
+*/
+function pinCap () {
+  if (settings.get('extensionsPinCap') === false) return Infinity
+  return document.body.classList.contains('tabs-top') ? 2 : 3
+}
+
+// the pinned extensions that are on, in the order they were pinned: those in the bar, and those past the cap
+function pinnedSplit () {
+  const ids = pinned().filter(id => extensions.some(e => e.id === id && e.enabled))
+  const cap = pinCap()
+  return { inBar: ids.slice(0, cap), overflow: ids.slice(cap) }
+}
+
 function alignment () {
   return document.body.classList.contains('tabs-top') ? 'bottom left' : 'top right'
 }
 
 // ---- the bar ----
 
+// the strip's ends fading where there's more to scroll to
+function markPinsEnds () {
+  if (!pins) return
+  const across = !document.body.classList.contains('tabs-icons')
+  const at = across ? pins.scrollLeft : pins.scrollTop
+  const room = across ? pins.scrollWidth - pins.clientWidth : pins.scrollHeight - pins.clientHeight
+  pins.classList.toggle('more-before', room > 1 && at > 1)
+  pins.classList.toggle('more-after', room > 1 && at < room - 1)
+}
+
 function renderPins () {
-  const ids = pinned().filter(id => extensions.some(e => e.id === id && e.enabled))
+  document.body.classList.toggle('extension-pins-scroll', pinCap() === Infinity)
+  requestAnimationFrame(markPinsEnds)
+  const ids = pinnedSplit().inBar
   const shown = Array.from(pins.children).map(b => b.id)
   if (ids.join() === shown.join()) {
     Array.from(pins.children).forEach(b => b.getAttribute('alignment') !== alignment() && b.setAttribute('alignment', alignment()))
@@ -127,7 +158,11 @@ function extensionRows () {
   // each extension: its icon and name (a click opens it), and its pin
   const list = document.createElement('div')
   list.className = 'extensions-popover-list'
-  shownList().filter(e => e.enabled).forEach(function (ext) {
+  // pinned ones past the bar's cap first, so they're at hand, then the rest as they come
+  const overflow = pinnedSplit().overflow
+  const rows = shownList().filter(e => e.enabled)
+  rows.sort((a, b) => (overflow.includes(a.id) ? overflow.indexOf(a.id) : Infinity) - (overflow.includes(b.id) ? overflow.indexOf(b.id) : Infinity))
+  rows.forEach(function (ext) {
     const row = document.createElement('div')
     row.className = 'extensions-popover-row'
     const open = document.createElement('button')
@@ -275,6 +310,16 @@ function initialize () {
 
   pins = document.createElement('div')
   pins.id = 'extension-pins'
+  // a mouse's wheel (up and down) scrolls the strip along; a trackpad's sideways swipe does by itself
+  pins.addEventListener('wheel', function (e) {
+    const across = !document.body.classList.contains('tabs-icons')
+    if (!across || pins.scrollWidth <= pins.clientWidth || Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return
+    e.preventDefault()
+    pins.scrollLeft += e.deltaY
+  }, { passive: false })
+  pins.addEventListener('scroll', markPinsEnds, { passive: true })
+  // the strip given more or less room (the window, the column dragged wider or narrower)
+  new ResizeObserver(function () { markPinsEnds() }).observe(pins)
 
   button = document.createElement('button')
   button.id = 'extensions-button'
@@ -299,8 +344,9 @@ function initialize () {
   process.on('-actions-update', function () {
     Array.from(pins.children).forEach(b => b.update && b.update())
   })
-  // the layout changing moves where popups open
+  // the layout changing moves where popups open, and how many pins the bar has room for
   new MutationObserver(renderPins).observe(document.body, { attributes: true, attributeFilter: ['class'] })
+  settings.listen('extensionsPinCap', function () { renderPins() })
 
   // a click anywhere else puts the popover away
   document.addEventListener('mousedown', function (e) {

@@ -140,6 +140,19 @@
                 </div>
               </div>
             </div>
+            <div class="row" id="section-page-card">
+              <span class="row-icon i carbon:application"></span>
+              <div class="row-text">
+                <div class="row-title"><span data-string="ssPageCard"></span><span class="row-info i carbon:information" data-label="ssPageCardInfo"></span></div>
+                <div class="row-sub" data-string="ssPageCardSub"></div>
+              </div>
+              <div class="row-extra">
+                <div class="picker" role="radiogroup" id="page-card-container">
+                  <input type="radio" name="pageCard" id="page-card-on" value="card" /><label for="page-card-on"><span class="schematic theme-follow side as-card" aria-hidden="true"><span class="s-bar"><i></i><i></i><i></i></span><span class="s-page"></span></span><span class="picker-name" data-string="ssPageCardOn"></span></label>
+                  <input type="radio" name="pageCard" id="page-card-off" value="edge" /><label for="page-card-off"><span class="schematic theme-follow side as-edge" aria-hidden="true"><span class="s-bar"><i></i><i></i><i></i></span><span class="s-page"></span></span><span class="picker-name" data-string="ssPageCardOff"></span></label>
+                </div>
+              </div>
+            </div>
             <div class="row" id="section-hide-tabs">
               <span class="row-icon i carbon:open-panel-left"></span>
               <div class="row-text">
@@ -163,19 +176,6 @@
                 <div class="row-sub" data-string="ssTabBarLineSub"></div>
               </div>
               <div class="row-control"><input type="checkbox" class="switch" id="checkbox-tab-bar-line" /></div>
-            </div>
-            <div class="row" id="section-page-card">
-              <span class="row-icon i carbon:application"></span>
-              <div class="row-text">
-                <div class="row-title"><span data-string="ssPageCard"></span><span class="row-info i carbon:information" data-label="ssPageCardInfo"></span></div>
-                <div class="row-sub" data-string="ssPageCardSub"></div>
-              </div>
-              <div class="row-extra">
-                <div class="picker" role="radiogroup" id="page-card-container">
-                  <input type="radio" name="pageCard" id="page-card-on" value="card" /><label for="page-card-on"><span class="schematic theme-follow side as-card" aria-hidden="true"><span class="s-bar"><i></i><i></i><i></i></span><span class="s-page"></span></span><span class="picker-name" data-string="ssPageCardOn"></span></label>
-                  <input type="radio" name="pageCard" id="page-card-off" value="edge" /><label for="page-card-off"><span class="schematic theme-follow side as-edge" aria-hidden="true"><span class="s-bar"><i></i><i></i><i></i></span><span class="s-page"></span></span><span class="picker-name" data-string="ssPageCardOff"></span></label>
-                </div>
-              </div>
             </div>
             <div class="row" id="section-glass-tabs">
               <span class="row-icon i carbon:paint-brush"></span>
@@ -231,6 +231,14 @@
               </div>
               <div class="row-control"><input type="checkbox" class="switch" id="checkbox-tab-tiles" /></div>
             </div>
+            <div class="row" id="section-column-color">
+              <span class="row-icon i carbon:open-panel-left"></span>
+              <div class="row-text">
+                <label class="row-title" for="checkbox-column-color" data-string="ssColumnColor"></label>
+                <div class="row-sub" data-string="ssColumnColorSub"></div>
+              </div>
+              <div class="row-control"><input type="checkbox" class="switch" id="checkbox-column-color" /></div>
+            </div>
             <div class="row" id="section-bar-buttons">
               <span class="row-icon i carbon:open-panel-top"></span>
               <div class="row-text">
@@ -243,6 +251,7 @@
                   <label><input type="checkbox" class="check" data-setting="showForwardButton" /><span data-string="ssBarForward"></span></label>
                   <label><input type="checkbox" class="check" data-setting="showReloadButton" /><span data-string="ssBarReload"></span></label>
                   <label><input type="checkbox" class="check" data-setting="showBookmarksButton" /><span data-string="ssBarBookmarks"></span></label>
+                  <label><input type="checkbox" class="check" data-setting="showDownloadsButton" data-default="off" /><span data-string="ssBarDownloads"></span></label>
                   <label><input type="checkbox" class="check" data-setting="showExtensionsButton" /><span data-string="ssBarExtensions"></span></label>
                   <label><input type="checkbox" class="check" data-setting="showTasksButton" /><span data-string="ssBarTasks"></span></label>
                   <label><input type="checkbox" class="check" data-setting="showSettingsButton" /><span data-string="ssBarSettings"></span></label>
@@ -679,6 +688,16 @@
               <div class="ext-card-sub" data-string="ssExtUnpackedSub"></div>
             </div>
             <button type="button" class="pill-button" id="ext-load-unpacked" data-string="ssExtChoose"></button>
+          </div>
+        </div>
+
+        <div class="ext-card card">
+          <div class="ext-card-row">
+            <div class="ext-card-text">
+              <label class="ext-card-title" for="checkbox-extension-pin-cap" data-string="ssExtPinCap"></label>
+              <div class="ext-card-sub" data-string="ssExtPinCapSub"></div>
+            </div>
+            <input type="checkbox" class="switch" id="checkbox-extension-pin-cap" />
           </div>
         </div>
 
