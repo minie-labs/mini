@@ -11,10 +11,28 @@ const remoteMenu = require('remoteMenuRenderer.js')
 
 const webviewMenu = {
   menuData: null,
+  // the selection as the menu names it: one line, cut short past 22 characters
+  shortSelection: function (text) {
+    const one = text.trim().replace(/\s+/g, ' ')
+    return one.length > 22 ? one.slice(0, 21).trimEnd() + '…' : one
+  },
   showMenu: function (data, extraData) { // data comes from a context-menu event
     var currentTab = tabs.get(tabs.getSelected())
 
     var menuSections = []
+
+    /* Look Up: macOS's own dictionary panel for the selected word or phrase (as Safari's, and Search's) */
+
+    if (window.platformType === 'mac' && data.selectionText && data.selectionText.trim()) {
+      menuSections.push([
+        {
+          label: l('lookUp').replace('%s', webviewMenu.shortSelection(data.selectionText)),
+          click: function () {
+            webviews.callAsync(tabs.getSelected(), 'showDefinitionForSelection')
+          }
+        }
+      ])
+    }
 
     const openInBackground = !settings.get('openTabsInForeground')
 

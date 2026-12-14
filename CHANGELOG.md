@@ -8,6 +8,12 @@ gets its line when it's merged. When a version ships, the section takes its numb
 Mini is built on [Min](https://github.com/minbrowser/min); much of its design and behaviour follows
 Search's. What Mini had at its first version is listed by area under **Mini 1.0** below.
 
+## Unreleased
+
+### Added
+
+- Look Up on the page's right-click menu (macOS): with text selected, the first item opens the system's dictionary panel for it, as in Safari. Tiny Window's menu has it too.
+
 ## Mini 0.1.0-rc.11 (14 December 2026)
 
 ### Highlights
