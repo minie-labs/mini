@@ -1108,6 +1108,16 @@ settings.listen('passwordManager', function (value) {
   keychainViewLink.hidden = !(currentPasswordManager.name === 'Built-in password manager')
   // Touch ID before filling: Mini's own passwords, on a Mac (main/keychainService.js)
   document.getElementById('section-ask-before-filling').hidden = keychainViewLink.hidden || !navigator.platform.startsWith('Mac')
+  document.getElementById('section-delete-all-passwords').hidden = keychainViewLink.hidden
+})
+
+// Delete All…: Mini asks (its dialog, then Touch ID) before anything goes (main/keychainService.js)
+document.getElementById('delete-all-passwords').addEventListener('click', function () {
+  postMessage({ message: 'deleteAllPasswords' })
+})
+// Delete All… passkeys: the same, for this Mac's passkeys alone (main/miniPasskeys.js)
+document.getElementById('delete-all-passkeys').addEventListener('click', function () {
+  postMessage({ message: 'deleteAllPasskeys' })
 })
 bindSwitch('checkbox-ask-before-filling', 'passwordsAskBeforeFilling', false)
 

@@ -236,6 +236,60 @@ ipc.handle('credentialStoreHasLogin', function (event, account) {
   })
 })
 
+/*
+Settings › Passwords › Delete All Saved Passwords: every password Mini keeps, gone, after a yes in Mini's dialog
+and Touch ID (or the Mac's password). Only Settings asks (a page can't), and a file that can't be read (its key
+lost) is set aside as passwordStore.unreadable, not deleted, so an empty store can start over.
+*/
+ipc.on('deleteAllPasswords', async function (e) {
+  let url = ''
+  try { url = e.sender.getURL() } catch (err) {}
+  if (!url.startsWith('mini://app/pages/settings/')) return
+  const win = miniPasskeys.windowOf(e.sender)
+  const index = await readPasswordIndex()
+  const count = index ? index.length : null
+  // this Mac's passkeys too, if ticked (a store that can't be listed: offered all the same)
+  const passkeys = await miniPasskeys.index().catch(() => null)
+  const passkeyCount = passkeys ? passkeys.length : null
+  if (count === 0 && passkeyCount === 0) {
+    await miniDialog.show(win, { kind: 'info', title: l('passwordsDeleteAllNone'), buttons: [l('dialogConfirmButton')] })
+    return
+  }
+  const answer = await miniDialog.show(win, {
+    kind: 'warning',
+    title: l('passwordsDeleteAllTitle'),
+    detail: !count ? l('passwordsDeleteAllDetail')
+      : count === 1 ? l('passwordsDeleteAllDetailOne') : l('passwordsDeleteAllDetailCount').replace('%n', count),
+    buttons: [l('passwordsDeleteAllButton'), l('dialogSkipButton')],
+    defaultId: 0,
+    cancelId: 1,
+    danger: true,
+    checkbox: passkeyCount === 0 ? null : {
+      label: passkeyCount ? l('passwordsDeleteAllPasskeysCount').replace('%n', passkeyCount) : l('passwordsDeleteAllPasskeys'),
+      checked: false
+    }
+  })
+  if (answer.response !== 0) return
+  const andPasskeys = !!answer.checked && passkeyCount !== 0
+  if (!(await passwordProof.askAlways(l(andPasskeys ? 'passwordsDeleteAllReasonPasskeys' : 'passwordsDeleteAllReason')))) return
+  if (andPasskeys) {
+    await miniPasskeys.serially(async function () {
+      await miniPasskeys.read().catch(() => fsPromises.rename(passkeyFilePath, passkeyFilePath + '.unreadable').catch(() => {}))
+      await miniPasskeys.write({ version: 1, passkeys: [] })
+    })
+  }
+  await queuePasswordStoreOperation(async () => {
+    try {
+      await readSavedPasswordFile()
+    } catch (err) {
+      // can't be read: kept aside, and the store begins again empty
+      await fsPromises.rename(passwordFilePath, passwordFilePath + '.unreadable').catch(() => {})
+    }
+    await writeSavedPasswordFile({ version: 1, credentials: [] })
+    writePasswordIndex([])
+  })
+})
+
 // that it's you, before a password is shown or exported (always: asked every time) or filled (for a site)
 ipc.handle('credentialStoreProve', function (event, data) {
   if (data && data.always) return passwordProof.askAlways(String(data.reason || ''))

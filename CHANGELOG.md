@@ -8,6 +8,12 @@ gets its line when it's merged. When a version ships, the section takes its numb
 Mini is built on [Min](https://github.com/minbrowser/min); much of its design and behaviour follows
 Search's. What Mini had at its first version is listed by area under **Mini 1.0** below.
 
+## Unreleased
+
+### Added
+
+- Settings › Passwords › Advanced: Delete all saved passwords (with a box to take the passkeys too) and Delete all passkeys. Each asks in Mini's dialog, then Touch ID; a store that can't be read is set aside as `.unreadable`, not deleted.
+
 ## Mini 0.1.0-rc.11 (14 December 2026)
 
 ### Highlights
