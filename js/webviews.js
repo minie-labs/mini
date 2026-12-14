@@ -486,7 +486,25 @@ webviews.bindEvent('did-start-navigation', onNavigate)
 webviews.bindEvent('will-redirect', onNavigate)
 webviews.bindEvent('did-navigate', function (tabId, url, httpResponseCode, httpStatusText) {
   onPageURLChange(tabId, url)
+  pageTitleOnArrival(tabId)
 })
+
+/*
+A new page's title, as it arrives: a page names itself ('page-title-updated') only if it has a <title>, so one
+without kept the last page's name (Settings, say) in its tab and the window. Read from the page as it commits:
+'' for a page that hasn't named itself (its address shows, js/navbar/tabBar.js), its own for one back from
+the back-forward cache. A title the page sets meanwhile is left as it is.
+*/
+function pageTitleOnArrival (tabId) {
+  const task = tasks.getTaskContainingTab(tabId)
+  if (!task) return
+  const before = task.tabs.get(tabId)?.title
+  webviews.callAsync(tabId, 'executeJavaScript', ['document.title'], function (err, title) {
+    const now = task.tabs.get(tabId)
+    if (err || !now || now.title !== before || typeof title !== 'string') return
+    if (title.trim() !== (before || '').trim()) task.tabs.update(tabId, { title: title.trim() })
+  })
+}
 
 
 webviews.bindEvent('page-title-updated', function (tabId, title, explicitSet) {

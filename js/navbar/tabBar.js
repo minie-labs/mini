@@ -260,7 +260,8 @@ const tabBar = {
       tabTitle = l('newTabLabel')
     } else if (tabData.title) {
       tabTitle = tabData.title
-    } else if (tabData.loaded) {
+    } else if (tabData.loaded || tabData.url) {
+      // no title (yet): its address, rather than New Tab, while a page without one loads
       tabTitle = tabData.url
     }
 
