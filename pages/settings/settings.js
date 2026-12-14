@@ -1158,6 +1158,7 @@ bindSwitch('checkbox-top-tabs-scroll', 'topTabsScroll', true)
 bindSwitch('checkbox-tab-tiles', 'tabTiles', true)
 bindSwitch('checkbox-tab-bar-line', 'tabBarLine', false)
 bindSwitch('checkbox-column-color', 'columnPageColor', false)
+bindSwitch('checkbox-nav-buttons-left', 'navButtonsLeft', false)
 bindSwitch('checkbox-dim-unloaded', 'dimUnloadedTabs', true)
 bindSwitch('checkbox-extension-pin-cap', 'extensionsPinCap', true)
 document.querySelectorAll('#bar-buttons input[data-setting]').forEach(function (box) {
