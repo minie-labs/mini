@@ -6,6 +6,10 @@ way to the same things in a line. Return makes it, Esc puts it away. A name left
 unnamed, so it keeps the numbered name that follows its place.
 
 With the tabs folded away they come out first (js/tasks/newTask.js), and stay out while it's named.
+
+A private task (New Private Task, or any new task in a private window) is named the same way, with its own
+icon (the hat and glasses, never chosen), and no Signed in / Signed out: its cookies and sign-ins are its own,
+kept only while it's open, and a line says so.
 */
 
 const taskIcons = require('util/taskIcons.js')
@@ -20,6 +24,8 @@ let segments = null
 let segmentButtons = null
 let chosenIcon = null
 let signedOut = false
+let privately = false
+let heading = null
 let onCreate = null
 
 function el (tag, className, text) {
@@ -40,13 +46,15 @@ function build () {
   iconButton.title = l('taskIconChoose')
   iconButton.setAttribute('aria-label', l('taskIconChoose'))
   iconButton.addEventListener('click', function () {
+    // a private task's icon is its own
+    if (privately) return
     iconPicker.open(iconButton, chosenIcon, function (id) {
       setIcon(id)
       field.focus()
     })
   })
 
-  const heading = el('div', 'new-task-inline-heading')
+  heading = el('div', 'new-task-inline-heading')
   heading.append(el('div', 'new-task-inline-title', l('newTaskInlineTitle')), el('div', 'new-task-inline-sub', l('newTaskInlineSub')))
 
   field = el('input', 'new-task-inline-field')
@@ -152,16 +160,25 @@ async function close (confirmed) {
 }
 
 const newTaskInline = {
-  // then(name, icon, signedOut) makes it, name null for unnamed (it takes the numbered name of its place)
-  open: function (suggestedIcon, then) {
+  // then(name, icon, signedOut) makes it, name null for unnamed (it takes the numbered name of its place);
+  // options.private: a private task's, its icon its own and no Signed in / Signed out
+  open: function (suggestedIcon, then, options = {}) {
     if (!form) {
       build()
     }
     onCreate = then
+    privately = options.private === true
+    const title = l(privately ? 'newTaskInlinePrivateTitle' : 'newTaskInlineTitle')
+    heading.firstChild.textContent = title
     field.value = ''
-    field.placeholder = document.body.classList.contains('tabs-top') ? l('newTaskInlineTitle') : l('newTaskInlineName')
-    setIcon(suggestedIcon)
+    field.placeholder = document.body.classList.contains('tabs-top') ? title : l('newTaskInlineName')
+    setIcon(privately ? 'private' : suggestedIcon)
+    iconButton.disabled = privately
+    iconButton.title = privately ? '' : l('taskIconChoose')
     setSignedOut(false)
+    segments.hidden = privately
+    if (privately) detail.textContent = l('newTaskInlinePrivate')
+    form.classList.toggle('private', privately)
     // the keyboard comes to the browser's own page, then to the name
     require('electron').ipcRenderer.send('focusMainWebContents')
 

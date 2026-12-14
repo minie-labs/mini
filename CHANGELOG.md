@@ -16,6 +16,14 @@ Search's. What Mini had at its first version is listed by area under **Mini 1.0*
   the bar's left end, after the window's buttons and before the task icon (and the address, when it's always
   shown), rather than at its right end. Off unless turned on.
 
+### Changed
+
+- New Private Task asks for the task's name first, in the tabs' place, as New Task does: with the private icon,
+  and no Signed in / Signed out (a private task's cookies and sign-ins are its own, kept only while it's open).
+  It used to be made at once, unnamed. The same in a private window, where every new task is private.
+- The "…" at the end of the address field, beside History and Bookmarks, is three solid dots, as heavy as the
+  icons beside it, rather than outlined rings that looked faint next to them.
+
 ## Mini 0.1.0-rc.11 (14 December 2026)
 
 ### Highlights
