@@ -85,13 +85,8 @@ const fileMenu = {
       PDFViewer.savePDF(page.tab.id)
       return
     }
-    const name = (page.tab.title || 'Page').replace(/[/\\:]/g, '_') + '.pdf'
-    const savePath = await ipc.invoke('showSaveDialog', {
-      defaultPath: path.join(os.homedir(), 'Downloads', name),
-      filters: [{ name: 'PDF', extensions: ['pdf'] }]
-    })
-    if (!savePath) return
-    ipc.invoke('exportPageAsPDF', { id: page.tab.id, path: savePath })
+    // straight into Downloads, as a download (main/viewManager.js)
+    ipc.invoke('exportPageAsPDF', { id: page.tab.id, name: page.tab.title || 'Page' })
   },
   // what the menu needs to know to grey its items out (js/menuRenderer.js tells the main process)
   state: function () {

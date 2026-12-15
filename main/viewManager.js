@@ -639,13 +639,79 @@ function raiseReasons (win) {
   state.uiRaisedFor = state.uiRaisedFor || new Set()
   return state.uiRaisedFor
 }
-// File > Export as PDF… (js/fileMenu.js): the tab's page, as printed, written where chosen
+/*
+File > Export as PDF… (js/fileMenu.js), as Search's: the part of the page you see, as you see it, one page the
+size of the view. It's taken at the screen's own sharpness and kept as a JPEG inside the PDF, which a PDF holds
+as it is (DCTDecode), so no PDF library is needed.
+*/
+function pdfFromJPEG (jpeg, pixelWidth, pixelHeight, width, height) {
+  const parts = []
+  const offsets = []
+  let length = 0
+  const add = function (chunk) {
+    const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk, 'binary')
+    parts.push(buffer)
+    length += buffer.length
+  }
+  const object = function (n, body, stream) {
+    offsets[n] = length
+    add(n + ' 0 obj\n' + body + '\n')
+    if (stream) {
+      add('stream\n')
+      add(stream)
+      add('\nendstream\n')
+    }
+    add('endobj\n')
+  }
+  const draw = 'q ' + width + ' 0 0 ' + height + ' 0 0 cm /Im0 Do Q'
+  add('%PDF-1.4\n%\xff\xff\xff\xff\n')
+  object(1, '<< /Type /Catalog /Pages 2 0 R >>')
+  object(2, '<< /Type /Pages /Kids [3 0 R] /Count 1 >>')
+  object(3, '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + width + ' ' + height + '] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>')
+  object(4, '<< /Type /XObject /Subtype /Image /Width ' + pixelWidth + ' /Height ' + pixelHeight + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + jpeg.length + ' >>', jpeg)
+  object(5, '<< /Length ' + draw.length + ' >>', draw)
+  const xref = length
+  add('xref\n0 6\n0000000000 65535 f \n' + [1, 2, 3, 4, 5].map(n => String(offsets[n]).padStart(10, '0') + ' 00000 n \n').join(''))
+  add('trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n' + xref + '\n%%EOF\n')
+  return Buffer.concat(parts)
+}
+
+// a name not taken yet in the folder: Page.pdf, else Page 2.pdf, Page 3.pdf…
+function freePath (folder, name) {
+  const fs = require('fs')
+  const ext = path.extname(name)
+  const stem = name.slice(0, name.length - ext.length)
+  let candidate = path.join(folder, name)
+  for (let n = 2; fs.existsSync(candidate); n++) {
+    candidate = path.join(folder, stem + ' ' + n + ext)
+  }
+  return candidate
+}
+
+// saved as a download is: into Downloads, without asking, told as one (the toast), and kept in the downloads list
 ipc.handle('exportPageAsPDF', async function (e, data) {
   const view = data && viewMap[data.id]
-  if (!view || !data.path) return false
+  const win = windows.windowFromContents(e.sender)?.win
+  if (!view) return false
   try {
-    const pdf = await view.webContents.printToPDF({ printBackground: true })
-    await require('fs').promises.writeFile(data.path, pdf)
+    const image = await view.webContents.capturePage()
+    const pixels = image.getSize()
+    const bounds = view.getBounds()
+    if (!pixels.width || !pixels.height || !bounds.width || !bounds.height) return false
+    const pdf = pdfFromJPEG(image.toJPEG(95), pixels.width, pixels.height, bounds.width, bounds.height)
+    const name = String(data.name || 'Page').replace(/[/\\:]/g, '-').trim().slice(0, 200) || 'Page'
+    const file = freePath(app.getPath('downloads'), name + '.pdf')
+    await require('fs').promises.writeFile(file, pdf)
+    if (win) {
+      miniToast.show(win, l('downloadToastSaved').replace('%s', path.basename(file)), file)
+      sendIPCToWindow(win, 'download-info', {
+        path: file,
+        name: path.basename(file),
+        status: 'completed',
+        url: view.webContents.getURL(),
+        size: { received: pdf.length, total: pdf.length }
+      })
+    }
     return true
   } catch (err) {
     console.warn('export as PDF failed', err)
