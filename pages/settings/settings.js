@@ -438,12 +438,13 @@ tabSleepInput.addEventListener('change', function () {
 
 var newTabPositionInput = document.getElementById('new-tab-position')
 
-settings.get('newTabPosition', function (value) {
-  newTabPositionInput.value = value === 'end' ? 'end' : 'next'
+// kept as a yes or no (newTabsAtEnd), so What's New can show it as a switch (and turned there, shown here)
+settings.listen('newTabsAtEnd', function (value) {
+  newTabPositionInput.value = value === true ? 'end' : 'next'
 })
 
 newTabPositionInput.addEventListener('change', function () {
-  settings.set('newTabPosition', this.value === 'end' ? 'end' : 'next')
+  settings.set('newTabsAtEnd', this.value === 'end')
 })
 
 /* new window settings */
