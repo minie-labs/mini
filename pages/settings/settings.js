@@ -434,6 +434,18 @@ tabSleepInput.addEventListener('change', function () {
   settings.set('tabSleepAfter', parseInt(this.value))
 })
 
+/* where a new tab goes (js/tabState/tab.js): next to the one you're on, or at the end of the line */
+
+var newTabPositionInput = document.getElementById('new-tab-position')
+
+settings.get('newTabPosition', function (value) {
+  newTabPositionInput.value = value === 'end' ? 'end' : 'next'
+})
+
+newTabPositionInput.addEventListener('change', function () {
+  settings.set('newTabPosition', this.value === 'end' ? 'end' : 'next')
+})
+
 /* new window settings */
 
 var newWindowSettingInput = document.getElementById('new-window-options')

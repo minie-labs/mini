@@ -181,7 +181,7 @@ const splitView = {
     const currentTab = tabs.get(current)
     if (!currentTab) return
     // a new tab goes beside the one selected
-    const right = tabs.add({ private: currentTab.private })
+    const right = tabs.add({ private: currentTab.private }, { besideSelected: true })
     const list = splitView.all().concat([{ id: newId(), tabs: [String(current), String(right)], sizes: even(2), focused: String(right) }])
     splitView.save(list)
     splitView.openBlank(right)

@@ -143,23 +143,19 @@ function createView (existingViewId, id, webPreferences, boundsString, events) {
       So if there are no features, the event is most likely from clicking on a link, which should open a new tab.
       Clicking a link can still have a "new-window" or "foreground-tab" disposition depending on which keys are pressed
       when it is clicked.
+
+      It's made here, as a pop-up's is, and becomes a tab (as Chrome's): a page that opens it with window.open()
+      gets the window back. Refused, and opened apart, it got nothing, and Gmail (a link in a mail, ⌘-clicked)
+      took it for a pop-up blocker and said so.
     */
+    let asTab = null
     if (details.url && details.url !== 'about:blank' && !details.features) {
       // a small window's link: a tab in Mini's window (main/miniSmallWindow.js)
       if (view.small) {
         miniSmallWindow.newTab(miniSmallWindow.of(view), details.url, details.disposition !== 'background-tab')
         return { action: 'deny' }
       }
-      const eventTarget = getWindowFromViewContents(view.webContents) || windows.getCurrent()
-
-      getWindowWebContents(eventTarget).send('view-event', {
-        tabId: id,
-        event: 'new-tab',
-        args: [details.url, !(details.disposition === 'background-tab')]
-      })
-      return {
-        action: 'deny'
-      }
+      asTab = { foreground: details.disposition !== 'background-tab' }
     }
 
     return {
@@ -182,7 +178,7 @@ function createView (existingViewId, id, webPreferences, boundsString, events) {
         getWindowWebContents(eventTarget).send('view-event', {
           tabId: id,
           event: 'did-create-popup',
-          args: [popupId, details.url]
+          args: [popupId, details.url, asTab]
         })
 
         return view.webContents

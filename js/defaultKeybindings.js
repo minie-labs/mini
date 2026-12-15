@@ -57,7 +57,7 @@ const defaultKeybindings = {
 
       const sourceTab = tabs.get(tabs.getSelected())
       // strip tab id so that a new one is generated
-      const newTab = tabs.add({ ...sourceTab, id: undefined })
+      const newTab = tabs.add({ ...sourceTab, id: undefined }, { besideSelected: true })
 
       browserUI.addTab(newTab, { enterEditMode: false })
     })

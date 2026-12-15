@@ -392,27 +392,23 @@ tasks.on('tab-updated', function (id, key) {
   }
 })
 
-webviews.bindEvent('did-create-popup', function (tabId, popupId, initialURL) {
+/*
+A page's pop-up, or a link it opens in a tab (asTab: ⌘-click, a middle click, a link or a window.open() that asks
+for a new tab; main/viewManager.js), with its page already made: next to the tab it came from, wherever new tabs
+go otherwise (Settings › Tabs › Advanced › New tabs), and, for a link, in front or behind as the click (and
+Settings) say.
+*/
+webviews.bindEvent('did-create-popup', function (tabId, popupId, initialURL, asTab) {
   var popupTab = tabs.add({
     // in most cases, initialURL will be overwritten once the popup loads, but if the URL is a downloaded file, it will remain the same
     url: initialURL,
     private: tabs.get(tabId).private
-  })
+  }, { besideSelected: true })
   tabBar.addTab(popupTab)
   webviews.add(popupTab, popupId)
-  switchToTab(popupTab)
-})
-
-webviews.bindEvent('new-tab', function (tabId, url, openInForeground) {
-  var newTab = tabs.add({
-    url: url,
-    private: tabs.get(tabId).private // inherit private status from the current tab
-  })
-
-  addTab(newTab, {
-    enterEditMode: false,
-    openInBackground: !settings.get('openTabsInForeground') && !openInForeground
-  })
+  if (!asTab || asTab.foreground || settings.get('openTabsInForeground')) {
+    switchToTab(popupTab)
+  }
 })
 
 webviews.bindIPC('close-window', function (tabId, args) {
