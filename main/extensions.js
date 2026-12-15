@@ -716,10 +716,19 @@ const miniExtensions = {
       }
     })
   },
-  // a tab's page, known to the chrome.tabs API (main/viewManager.js, as each is made and shown)
+  /*
+  A tab's page, known to the chrome.tabs API (main/viewManager.js, as each is made and shown). The library takes a
+  page it's told of as the one shown and asks for it to be brought up (selectTab): every tab a page opened came
+  to the front, a ⌘-click's or a middle click's too, behind as it was asked to open. Its asking is ignored, and
+  it's told which page is shown (bringing a new one up tells it again).
+  */
   addTab: function (contents, win) {
     if (miniExtensions.api && contents.session === miniExtensions.ses) {
+      miniExtensions.notifying = true
       try { miniExtensions.api.addTab(contents, win) } catch (e) {}
+      miniExtensions.notifying = false
+      const shown = viewMap[windows.getState(win)?.selectedView]?.webContents
+      if (shown && shown !== contents && !shown.isDestroyed()) miniExtensions.selectTab(shown)
     }
   },
   selectTab: function (contents) {

@@ -8,6 +8,15 @@ gets its line when it's merged. When a version ships, the section takes its numb
 Mini is built on [Min](https://github.com/minbrowser/min); much of its design and behaviour follows
 Search's. What Mini had at its first version is listed by area under **Mini 1.0** below.
 
+## Unreleased
+
+### Added
+- Settings › Tabs › Advanced › New tabs: next to the current tab (as before) or at the end of the line. A link you ⌘-click (or middle-click) always opens next to the current tab, and a duplicated tab or the other side of a split stays beside its own.
+
+### Fixed
+- A link ⌘-clicked or middle-clicked opens behind the tab you're on, as asked: every tab a page opened came to the front.
+- A link a site opens itself in a new tab (Gmail's, in a mail) gives the site its window, as Chrome does: Gmail said a pop-up blocker was in the way.
+
 ## Mini 0.1.0-rc.12 (14 December 2026)
 
 ### Highlights

@@ -8,6 +8,9 @@ class TabList {
 
   static temporaryProperties = ['hasAudio', 'loaded', 'hasWebContents']
 
+  // whether new tabs go at the end of the line: told by js/tabState.js (the setting), never where there's none
+  static newTabsAtEnd = () => false
+
   add (tab = {}, options = {}, emit=true) {
     var tabId = String(tab.id || Math.round(Math.random() * 100000000000000000)) // you can pass an id that will be used, or a random one will be generated.
 
@@ -33,9 +36,11 @@ class TabList {
       navHistory: tab.navHistory || null,
     }
 
-    // after the selected tab, or at the end when there's none
+    // after the selected tab, or at the end when there's none, or when new tabs go at the end (Settings › Tabs ›
+    // Advanced › New tabs; not for a tab that belongs beside it: a duplicate, the other side of a split)
     const selectedIndex = this.getSelectedIndex()
-    if (options.atEnd || selectedIndex === null) {
+    const toEnd = !options.besideSelected && TabList.newTabsAtEnd()
+    if (options.atEnd || toEnd || selectedIndex === null) {
       this.tabs.push(newTab)
     } else {
       this.tabs.splice(selectedIndex + 1, 0, newTab)
