@@ -8,6 +8,12 @@ gets its line when it's merged. When a version ships, the section takes its numb
 Mini is built on [Min](https://github.com/minbrowser/min); much of its design and behaviour follows
 Search's. What Mini had at its first version is listed by area under **Mini 1.0** below.
 
+## Unreleased
+
+### Changed
+- The star (⌘D) removes the bookmark when it's filled.
+- Removing a bookmark takes its tags off too.
+
 ## Mini 0.1.0-rc.14 (15 December 2026)
 
 ### Highlights

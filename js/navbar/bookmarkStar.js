@@ -31,8 +31,26 @@ const bookmarkStar = {
 
     searchbarPlugins.clearAll()
 
+    /*
+    The page bookmarked: the star (or ⌘D) takes it off again, as in other browsers, and its tags go with it
+    (js/bookmarks.js, remove). Asked of the bookmarks themselves, not the star as drawn: removed from the
+    bookmarks button or the Bookmarks page, the star here can still be filled.
+    */
+    places.getItem(url).then(function (item) {
+      if (item && item.isBookmarked) {
+        return bookmarks.remove(url).then(function () {
+          star.classList.add('carbon:star')
+          star.classList.remove('carbon:star-filled')
+          star.setAttribute('aria-pressed', false)
+          searchbar.showResults('')
+        })
+      }
+      return bookmarkStar.addBookmark(star, tabId, url)
+    })
+  },
+  addBookmark: function (star, tabId, url) {
     // the title too: in a private tab it may not have been saved yet
-    bookmarks.add(url, tabs.get(tabId).title)
+    return bookmarks.add(url, tabs.get(tabId).title)
     .then(function () {
       star.classList.remove('carbon:star')
       star.classList.add('carbon:star-filled')
