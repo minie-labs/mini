@@ -1,14 +1,32 @@
 /*
 What's New: the releases in dist/whatsnew.json (made from CHANGELOG.md by scripts/buildWhatsNew.js), newest
 first: each a heading with its date (or "pre-release"), its summary, and its groups of lines. The lines are
-the build's own HTML from the changelog, escaped there, with only bold, code and links kept.
+the build's own HTML from the changelog, escaped there, with only bold, code and links kept. A few releases are
+drawn at first, and more as the end of the page comes near.
 */
 
 const releases = document.getElementById('releases')
 
+const batch = 4 // releases drawn at a time
+let pending = [] // the releases not drawn yet
+
+// the end of what's drawn: near it, the next few releases. The body is what scrolls (whatsnew.css), so it's
+// measured against the body, the margin reaching below what's shown.
+const end = document.createElement('div')
+const watcher = new IntersectionObserver(function (entries) {
+  if (entries.some(e => e.isIntersecting)) drawMore()
+}, { root: document.body, rootMargin: '0px 0px 1200px 0px' })
+
 function draw (data) {
   releases.textContent = ''
-  ;(data.releases || []).forEach(function (release) {
+  pending = (data.releases || []).slice()
+  drawMore()
+  releases.after(end)
+  watcher.observe(end)
+}
+
+function drawMore () {
+  pending.splice(0, batch).forEach(function (release) {
     const section = document.createElement('section')
     section.className = 'release'
 
@@ -46,6 +64,13 @@ function draw (data) {
 
     releases.appendChild(section)
   })
+  if (!pending.length) {
+    watcher.disconnect()
+  } else if (end.isConnected) {
+    // still near the end after these (a tall window): watched afresh, so it's told again
+    watcher.unobserve(end)
+    watcher.observe(end)
+  }
 }
 
 document.title = l('whatsNewTitle')

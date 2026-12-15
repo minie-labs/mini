@@ -135,11 +135,51 @@ function others (tabId, side) {
   }).map(tab => tab.id)
 }
 
-function reopenClosedTab () {
-  const restored = tasks.getSelected().tabHistory.pop()
-  if (restored) {
-    browserUI.addTab(tabs.add(restored), { enterEditMode: false })
+/*
+A tab to a window of its own (Move to New Window, ⌃⌘N, or a tab dragged out of the window and let go where
+there's none: js/navbar/tabBar.js), in a task of its own, its page going with it; at a point on the screen
+when dragged there. Not a private tab, nor the only tab a window has (it is a window of its own already).
+*/
+function moveToNewWindow (tabId, at) {
+  const tab = tabs.get(tabId)
+  if (!tab || tab.private || browserUI.inPrivateWindow() || onlyTab(tabId)) {
+    return false
   }
+  // insert after current task
+  const index = tasks.getSelected() ? tasks.getIndex(tasks.getSelected().id) + 1 : undefined
+  const newTask = tasks.get(tasks.add({ icon: 'house' }, index))
+  newTask.tabs.add(detach(tabId, { ordinary: true }))
+  ipc.send('newWindow', Object.assign({ initialTask: newTask.id }, at ? { at: at } : {}))
+  browserUI.switchToTask(tasks.getSelected().id)
+  return true
+}
+
+// the one tab of the only task in its window
+function onlyTab (tabId) {
+  return tasks.inWindow().length === 1 && tabs.count() === 1 && tabs.has(tabId)
+}
+
+/*
+A tab dragged onto another of Mini's windows (js/navbar/tabBar.js): into the task that window is showing, at
+its end, and shown there, its page going with it. A private tab stays among private ones and an ordinary
+one among ordinary ones. The window it came from, left with nothing (its only tab gone), closes.
+*/
+function moveToWindow (tabId, windowId) {
+  const tab = tabs.get(tabId)
+  const target = tasks.find(task => task.selectedInWindow === windowId)
+  if (!tab || !target || target.tabs.has(tabId) || !!tab.private !== !!target.private) {
+    return false
+  }
+  const leaving = onlyTab(tabId)
+  target.tabs.add(Object.assign(detach(tabId, { ordinary: !tab.private }), { selected: false }), { atEnd: true })
+  // after the other windows have heard of it (js/tabState/windowSync.js sends on the next turn)
+  setTimeout(function () {
+    ipc.send('showTabInWindow', { windowId: windowId, tabId: tabId })
+    if (leaving) {
+      ipc.invoke('close')
+    }
+  }, 0)
+  return true
 }
 
 // under the tab, as Search's card hangs from it; where the pointer was if the tab is out of sight
@@ -154,6 +194,8 @@ function siteInformation (tabId, x, y) {
 }
 
 const tabContextMenu = {
+  moveToNewWindow: moveToNewWindow,
+  moveToWindow: moveToWindow,
   // the tab's own items, in sections
   sections: async function (tabId, x, y) {
     const tab = tabs.get(tabId)
@@ -167,17 +209,7 @@ const tabContextMenu = {
     moving.push(...require('splitView.js').menuItems(tabId))
     moving.push({
       label: l('tabMenuNewWindow'),
-      click: function () {
-        // insert after current task
-        let index
-        if (tasks.getSelected()) {
-          index = tasks.getIndex(tasks.getSelected().id) + 1
-        }
-        const newTask = tasks.get(tasks.add({ icon: 'house' }, index))
-        newTask.tabs.add(detach(tabId, { ordinary: true }))
-        ipc.send('newWindow', { initialTask: newTask.id })
-        browserUI.switchToTask(tasks.getSelected().id)
-      }
+      click: () => moveToNewWindow(tabId)
     })
     // the page alone in a small window, back here with Open in Mini (js/smallWindow.js)
     moving.push({
@@ -256,8 +288,8 @@ const tabContextMenu = {
         label: l('tabMenuReopenClosed'),
         accelerator: 'Shift+CmdOrCtrl+T',
         registerAccelerator: false,
-        enabled: tasks.getSelected().tabHistory.stack.length > 0,
-        click: reopenClosedTab
+        enabled: tasks.getSelected().tabHistory.stack.length > 0 || browserUI.canReturnToLastTask(),
+        click: () => browserUI.reopenClosedTab()
       }
     ]
 

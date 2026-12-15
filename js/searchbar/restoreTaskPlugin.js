@@ -32,9 +32,7 @@ function showRestoreTask () {
     descriptionBlock: taskDescription,
     icon: 'carbon:redo',
     click: function (e) {
-      var thisTask = tasks.getSelected().id
-      browserUI.switchToTask(lastTask.id)
-      browserUI.closeTask(thisTask)
+      browserUI.returnToLastTask()
     }
   })
 }

@@ -343,6 +343,14 @@ function miniBuildNumber () {
     return null
   }
 }
+/*
+View › Full Screen once, as Search has it: macOS puts an item of its own (fn F) in every View menu beside Mini's
+(⌃⌘F) unless told not to, before the menu is made.
+*/
+if (process.platform === 'darwin') {
+  electron.systemPreferences.setUserDefault('NSFullScreenMenuItemEverywhere', 'boolean', false)
+}
+
 function miniVersionString () {
   const build = miniBuildNumber()
   return app.getVersion() + (build ? ' (' + build + ')' : '')
@@ -384,7 +392,12 @@ function createWindow (customArgs = {}) {
   var front = windows.getCurrent()
   var frontBounds = (front && !front.isDestroyed() && !front.isFullScreen()) ? front.getBounds() : null
 
-  var display = frontBounds
+  // a tab dragged out to a point on the screen (js/navbar/tabBar.js): the window there, the tab under the pointer
+  var at = customArgs.at && Number.isFinite(customArgs.at.x) && Number.isFinite(customArgs.at.y) ? customArgs.at : null
+
+  var display = at
+    ? electron.screen.getDisplayNearestPoint(at)
+    : frontBounds
     ? electron.screen.getDisplayMatching(frontBounds)
     : (lastBounds ? electron.screen.getDisplayMatching(lastBounds) : electron.screen.getPrimaryDisplay())
   var area = display.workArea
@@ -396,7 +409,10 @@ function createWindow (customArgs = {}) {
   var height = Math.min(size.height, area.height)
 
   var x, y
-  if (frontBounds) {
+  if (at) {
+    x = at.x - 120
+    y = at.y - 20
+  } else if (frontBounds) {
     x = frontBounds.x + 28
     y = frontBounds.y + 28
   } else if (saved && Number.isFinite(saved.x) && Number.isFinite(saved.y)) {
@@ -546,6 +562,7 @@ function createWindowWithBounds (bounds, customArgs) {
   newWin.on('focus', function () {
     sendIPCToWindow(newWin, 'focus')
     updateNewTaskItem(newWin)
+    updateFileMenuItems(newWin)
   })
 
   newWin.on('blur', function () {
@@ -669,6 +686,7 @@ app.whenReady().then(function () {
 
   mainMenu = buildAppMenu()
   Menu.setApplicationMenu(mainMenu)
+  updateFileMenuItems()
   createDockMenu()
 })
 
@@ -741,10 +759,43 @@ ipc.on('focusMainWebContents', function (e) {
   if (contents && !contents.isDestroyed()) contents.focus()
 })
 
+/*
+A tab dragged out of a window and let go (js/navbar/tabBar.js): the other window of Mini's under the point,
+the one used last if they overlap there, or none
+*/
+ipc.handle('windowAtPoint', function (e, at) {
+  const source = windows.windowFromContents(e.sender)
+  const found = windows.openWindows
+    .filter(w => !w.closed && w !== source && !w.win.isDestroyed() && w.win.isVisible() && !w.win.isMinimized())
+    .filter(function (w) {
+      const b = w.win.getBounds()
+      return at && at.x >= b.x && at.x < b.x + b.width && at.y >= b.y && at.y < b.y + b.height
+    })
+    .sort((a, b) => (b.state.lastFocused || 0) - (a.state.lastFocused || 0))[0]
+  return found ? found.id : null
+})
+
+// a tab given to another window (js/navbar/tabContextMenu.js moveToWindow): shown there, the window in front
+ipc.on('showTabInWindow', function (e, data) {
+  const target = data && windows.openWindows.find(w => w.id === data.windowId && !w.closed)
+  if (!target || target.win.isDestroyed()) return
+  getWindowWebContents(target.win).send('showTab', data.tabId)
+  target.win.focus()
+})
+
+// what a window has for the File menu's items to act on (main/menu.js updateFileMenuItems)
+ipc.on('menuState', function (e, state) {
+  const source = windows.windowFromContents(e.sender)
+  if (!source) return
+  windows.getState(source.win).menuState = state || {}
+  if (source.win === windows.getCurrent()) updateFileMenuItems(source.win)
+})
+
 ipc.on('showSecondaryMenu', function (event, data) {
   if (!secondaryMenu) {
     secondaryMenu = buildAppMenu({ secondary: true })
   }
+  updateFileMenuItems(windows.windowFromContents(event.sender)?.win, secondaryMenu)
   secondaryMenu.popup({
     x: data.x,
     y: data.y
@@ -785,7 +836,8 @@ and their pages are closed. Not as Mini quits, when every window closes in turn:
 next time, and a window still to close mustn't save the session without them.
 */
 ipc.on('window-tasks-closing', function (e, data) {
-  if (windows.quitting || !data || !Array.isArray(data.events)) {
+  // quitting, or the browser reloading (Developer › Reload Browser): every task kept for the next window
+  if (windows.quitting || windows.reloadingBrowser || !data || !Array.isArray(data.events)) {
     return
   }
   const source = windows.windowFromContents(e.sender)

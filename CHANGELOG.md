@@ -8,6 +8,35 @@ gets its line when it's merged. When a version ships, the section takes its numb
 Mini is built on [Min](https://github.com/minbrowser/min); much of its design and behaviour follows
 Search's. What Mini had at its first version is listed by area under **Mini 1.0** below.
 
+## Unreleased
+
+### Highlights
+
+- `carbon:restart` **Reopen Closed Tab**: File › Reopen Closed Tab (⇧⌘T) brings back the tab you last closed.
+- `carbon:export` **Export your browsing**: Export your tasks, bookmarks and history from the File menu, or from the History and Bookmarks pages.
+- `carbon:new-tab` **Tabs between windows**: Drag a tab out to give it a window of its own, or onto another window to move it there.
+
+### Also New
+
+- File › Open Address…, Open File…, Share…, Save Page As…, Export as PDF… and Print….
+- Move Tab to New Window (⌃⌘N).
+- What's New is narrower, as Search's.
+
+### Added
+- File › Reopen Closed Tab (⇧⌘T), greyed out when there's nothing to reopen.
+- File › Open Address…, Open File…, Share…, Save Page As…, Export as PDF… and Print….
+- File › Export Tasks…, Export Bookmarks… and Export History…, in Search's formats.
+- Export… on the History and Bookmarks pages.
+- Move Tab to New Window (⌃⌘N), and tabs dragged out of a window or onto another one.
+
+### Changed
+- What's New is narrower, as Search's.
+- History and What's New load as you scroll.
+
+### Fixed
+- History lists only pages you've visited, and scrolls to the end.
+- View › Full Screen appears once.
+
 ## Mini 0.1.0-rc.13 (15 December 2026)
 
 ### Highlights

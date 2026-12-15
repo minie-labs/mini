@@ -8,6 +8,7 @@ var findinpage = require('findinpage.js')
 var PDFViewer = require('pdfViewer.js')
 var tabEditor = require('navbar/tabEditor.js')
 var readerView = require('readerView.js')
+var fileMenu = require('fileMenu.js')
 
 module.exports = {
   initialize: function () {
@@ -144,6 +145,58 @@ module.exports = {
         }
       }
     })
+
+    // the File menu's Reopen Closed Tab
+    ipc.on('reopenClosedTab', function () {
+      if (modalMode.enabled()) return
+      browserUI.reopenClosedTab()
+    })
+
+    // Window > Move Tab to New Window
+    ipc.on('moveTabToNewWindow', function () {
+      require('navbar/tabContextMenu.js').moveToNewWindow(tabs.getSelected())
+    })
+
+    // a tab another window gave this one (js/navbar/tabContextMenu.js moveToWindow), shown: the word to show
+    // it can come before the tab itself does (js/tabState/windowSync.js), so it waits for it then
+    var tabToShow = null
+    ipc.on('showTab', function (e, tabId) {
+      if (tabs.has(tabId)) {
+        browserUI.switchToTab(tabId)
+      } else {
+        tabToShow = tabId
+      }
+    })
+    tasks.on('state-sync-change', function () {
+      if (tabToShow && tabs.has(tabToShow)) {
+        browserUI.switchToTab(tabToShow)
+        tabToShow = null
+      }
+    })
+
+    // the File menu's own items (js/fileMenu.js)
+    ipc.on('openAddress', () => fileMenu.openAddress())
+    ipc.on('exportTasks', () => fileMenu.exportTasks())
+    ipc.on('exportBookmarks', () => fileMenu.exportBookmarks())
+    ipc.on('exportHistory', () => fileMenu.exportHistory())
+    ipc.on('sharePage', () => fileMenu.share())
+    ipc.on('exportPDF', () => fileMenu.exportPDF())
+
+    // ...and what this window has for them to act on, for the menu to grey them out when not
+    var lastState = null
+    var stateCheck = null
+    function reportMenuState () {
+      stateCheck = null
+      var state = JSON.stringify(fileMenu.state())
+      if (state !== lastState) {
+        lastState = state
+        ipc.send('menuState', JSON.parse(state))
+      }
+    }
+    tasks.on('*', function () {
+      if (!stateCheck) stateCheck = setTimeout(reportMenuState, 0)
+    })
+    reportMenuState()
 
     ipc.on('addPrivateTab', function () {
       /* new tabs can't be created in modal mode */

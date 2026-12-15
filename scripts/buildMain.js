@@ -33,6 +33,7 @@ const modules = [
   'main/miniLinkStatus.js',
   'main/miniToast.js',
   'main/miniDragStrip.js',
+  'main/miniTabGhost.js',
   'main/miniCommand.js',
   'main/remoteMenu.js',
   'main/siteCertificates.js',

@@ -41,6 +41,7 @@ var defaultKeyMap = {
   showHistory: 'shift+mod+h',
   toggleSidebar: 'mod+s',
   splitView: 'option+mod+n',
+  moveTabToNewWindow: 'ctrl+mod+n',
   focusLeftPane: 'ctrl+mod+left',
   focusRightPane: 'ctrl+mod+right'
 }

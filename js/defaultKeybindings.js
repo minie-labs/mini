@@ -83,17 +83,12 @@ const defaultKeybindings = {
       browserUI.moveTabRight(tabs.getSelected())
     })
 
+    keybindings.defineShortcut('moveTabToNewWindow', function (e) {
+      require('navbar/tabContextMenu.js').moveToNewWindow(tabs.getSelected())
+    })
+
     keybindings.defineShortcut('restoreTab', function (e) {
-      var restoredTab = tasks.getSelected().tabHistory.pop()
-
-      // The tab history stack is empty
-      if (!restoredTab) {
-        return
-      }
-
-      browserUI.addTab(tabs.add(restoredTab), {
-        enterEditMode: false
-      })
+      browserUI.reopenClosedTab()
     })
 
     keybindings.defineShortcut('addToFavorites', function (e) {

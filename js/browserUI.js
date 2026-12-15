@@ -637,6 +637,31 @@ tabBar.events.on('tab-closed', function (id) {
   closeTabByUser(id)
 })
 
+/*
+Reopen Closed Tab (the File menu, ⇧⌘T, a tab's menu): the tab last closed in this task. With none closed yet,
+in the new empty task Mini opened at startup, the tabs you had before, as the suggestion under the address
+bar does (js/searchbar/restoreTaskPlugin.js): back to the last task, the empty one closed.
+*/
+function reopenClosedTab () {
+  const restored = tasks.getSelected().tabHistory.pop()
+  if (restored) {
+    addTab(tabs.add(restored), { enterEditMode: false })
+    return
+  }
+  returnToLastTask()
+}
+
+function canReturnToLastTask () {
+  return !!window.createdNewTaskOnStartup && tasks.getSelected().tabs.isEmpty() && !!tasks.byRecency()[1]
+}
+
+function returnToLastTask () {
+  if (!canReturnToLastTask()) return
+  const thisTask = tasks.getSelected().id
+  switchToTask(tasks.byRecency()[1].id)
+  closeTask(thisTask)
+}
+
 module.exports = {
   ensureHomeTask,
   openSettings,
@@ -663,5 +688,8 @@ module.exports = {
   switchToTask,
   switchToTab,
   moveTabLeft,
-  moveTabRight
+  moveTabRight,
+  reopenClosedTab,
+  canReturnToLastTask,
+  returnToLastTask
 }
