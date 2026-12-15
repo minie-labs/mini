@@ -145,48 +145,6 @@ app.commandLine.appendSwitch('disable-backgrounding-occluded-windows', 'true')
 // animated wheel scrolling on Windows and Linux; macOS already scrolls with native momentum
 app.commandLine.appendSwitch('enable-smooth-scrolling')
 
-/*
-Mini was called Air. On its first launch, a Mini with no data of its own takes Air's (settings, history,
-bookmarks, tabs, extensions, passwords: ~/Library/Application Support/Air, or Air-development, copied
-beside it as Mini), its own pages' old air:// addresses in the saved tabs and settings rewritten to
-mini://, and on a Mac the key Air's passwords and sites' cookies are locked with ("Air Safe Storage",
-in the keychain) copied as Mini's, so nothing is lost and no one is signed out. macOS may ask once to let
-it read that key. Air's own folder and key are left where they are. These are the only places Mini still
-names Air (and air://): it's the old name being read.
-*/
-function carryOverFromAir (userData) {
-  const fromAir = path.join(path.dirname(userData), path.basename(userData).replace(/^Mini/, 'Air'))
-  if (fromAir === userData || fs.existsSync(path.join(userData, 'settings.json')) || !fs.existsSync(fromAir)) {
-    return
-  }
-  try {
-    fs.cpSync(fromAir, userData, { recursive: true, force: false, errorOnExist: false })
-    // its own pages' addresses, in what's saved as text
-    for (const name of ['sessionRestore.json', 'settings.json']) {
-      const file = path.join(userData, name)
-      if (fs.existsSync(file)) {
-        fs.writeFileSync(file, fs.readFileSync(file, 'utf8').split('air://').join('mini://'))
-      }
-    }
-    console.log('carried over from ' + fromAir)
-  } catch (e) {
-    console.warn('could not carry over from ' + fromAir, e.message)
-  }
-  // (tests carry a made-up profile over and leave the keychain alone)
-  if (process.platform === 'darwin' && process.env.MINI_TEST_NO_KEYCHAIN !== '1') {
-    const { spawnSync } = require('child_process')
-    const has = spawnSync('/usr/bin/security', ['find-generic-password', '-s', 'Mini Safe Storage', '-a', 'Mini Key'])
-    if (has.status === 0) return
-    const old = spawnSync('/usr/bin/security', ['find-generic-password', '-s', 'Air Safe Storage', '-a', 'Air Key', '-w'], { encoding: 'utf8' })
-    const secret = old.status === 0 ? old.stdout.trim() : ''
-    // handed over on its input, so the key is never on a command line where other processes could read it
-    if (secret && /^[A-Za-z0-9+/=]+$/.test(secret)) {
-      spawnSync('/usr/bin/security', ['-i'], { input: 'add-generic-password -s "Mini Safe Storage" -a "Mini Key" -w "' + secret + '"\n' })
-    }
-  }
-}
-carryOverFromAir(app.getPath('userData'))
-
 var userDataPath = app.getPath('userData')
 
 settings.initialize(userDataPath)
