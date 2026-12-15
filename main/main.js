@@ -743,6 +743,14 @@ ipc.on('focusMainWebContents', function (e) {
   if (contents && !contents.isDestroyed()) contents.focus()
 })
 
+// whether a window has a closed tab to reopen, for File > Reopen Closed Tab (main/menu.js)
+ipc.on('reopenClosedTabState', function (e, can) {
+  const source = windows.windowFromContents(e.sender)
+  if (!source) return
+  windows.getState(source.win).canReopenClosedTab = !!can
+  if (source.win === windows.getCurrent()) updateReopenClosedTabItem(source.win)
+})
+
 ipc.on('showSecondaryMenu', function (event, data) {
   if (!secondaryMenu) {
     secondaryMenu = buildAppMenu({ secondary: true })

@@ -614,13 +614,6 @@ function updateReopenClosedTabItem (win = windows.getCurrent(), menu = typeof ma
   item.enabled = !!(state && state.canReopenClosedTab)
 }
 
-ipc.on('reopenClosedTabState', function (e, can) {
-  const source = windows.windowFromContents(e.sender)
-  if (!source) return
-  windows.getState(source.win).canReopenClosedTab = !!can
-  if (source.win === windows.getCurrent()) updateReopenClosedTabItem(source.win)
-})
-
 // the menu bar again, with the item as it now stands
 function refreshUpdateMenu () {
   if (typeof mainMenu === 'undefined' || !mainMenu || process.platform !== 'darwin') return
