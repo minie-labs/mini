@@ -48,6 +48,7 @@ const modules = [
   'main/extensions.js',
   'main/miniUpdater.js',
   'main/miniUpdated.js',
+  'main/sessionCookies.js',
   'main/miniSmallWindow.js'
 ]
 

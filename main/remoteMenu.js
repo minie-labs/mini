@@ -45,6 +45,49 @@ app.on('before-quit', function () {
   openMenus.clear()
 })
 
+/*
+The page under the pointer, told where it is once a menu closes. While the menu was open the page heard nothing of
+the pointer, and on macOS it can go on hearing nothing after it until a click: a page that hides the pointer when
+it's been still (YouTube's player and its previews) hid it meanwhile, and it stayed hidden, the page never seeing it
+move. So the page is told where it is now, and of each move for a while after (ten seconds, or until a click,
+which sets it hearing the pointer again): the page shows it again, and the pointer is drawn as the page wants it.
+*/
+function pointerBackToPage (win) {
+  if (!win || win.isDestroyed()) return
+  const states = windows.getState(win) || {}
+  const ids = [states.selectedView].concat(states.paneViews || []).filter(Boolean)
+  let last = null
+  const nudge = function () {
+    if (win.isDestroyed()) return
+    const at = electron.screen.getCursorScreenPoint()
+    if (last && last.x === at.x && last.y === at.y) return
+    last = at
+    const content = win.getContentBounds()
+    for (const id of ids) {
+      const view = viewMap[id]
+      if (!view || view.webContents.isDestroyed()) continue
+      const b = view.getBounds()
+      const x = at.x - content.x - b.x
+      const y = at.y - content.y - b.y
+      if (x < 0 || y < 0 || x >= b.width || y >= b.height) continue
+      view.webContents.sendInputEvent({ type: 'mouseMove', x: Math.round(x), y: Math.round(y) })
+      return
+    }
+  }
+  let timer = null
+  const stop = function () {
+    clearInterval(timer)
+    for (const id of ids) viewMap[id]?.webContents.removeListener('input-event', clicked)
+  }
+  const clicked = function (event, input) {
+    if (input && input.type === 'mouseDown') stop()
+  }
+  for (const id of ids) viewMap[id]?.webContents.on('input-event', clicked)
+  setTimeout(nudge, 30)
+  timer = setInterval(nudge, 50)
+  setTimeout(stop, 10000)
+}
+
 ipc.on('open-context-menu', function (e, data) {
   var menu = new Menu()
 
@@ -72,6 +115,7 @@ ipc.on('open-context-menu', function (e, data) {
     if (!e.sender.isDestroyed()) {
       e.sender.send('context-menu-will-close', { menuId: data.id })
     }
+    pointerBackToPage(windows.windowFromContents(e.sender)?.win)
   })
   openMenus.add(menu)
   menu.popup({ x: data.x, y: data.y, positioningItem: data.positioningItem })
