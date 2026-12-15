@@ -8,6 +8,11 @@ gets its line when it's merged. When a version ships, the section takes its numb
 Mini is built on [Min](https://github.com/minbrowser/min); much of its design and behaviour follows
 Search's. What Mini had at its first version is listed by area under **Mini 1.0** below.
 
+## Unreleased
+
+### Added
+- File › Reopen Closed Tab (⇧⌘T), after New Private Tab as in Search: the tab you last closed. Right after Mini starts, in the new empty task, it takes you back to the tabs you had, as the Return to Task suggestion does. Greyed out when there's nothing to reopen.
+
 ## Mini 0.1.0-rc.13 (15 December 2026)
 
 ### Highlights

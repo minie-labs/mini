@@ -145,6 +145,29 @@ module.exports = {
       }
     })
 
+    // the File menu's Reopen Closed Tab
+    ipc.on('reopenClosedTab', function () {
+      if (modalMode.enabled()) return
+      browserUI.reopenClosedTab()
+    })
+
+    // ...and whether it has anything to reopen in this window, for the menu to grey it out when not
+    var couldReopen = null
+    var reopenCheck = null
+    function reportReopen () {
+      reopenCheck = null
+      var task = tasks.getSelected()
+      var can = !!task && (task.tabHistory.stack.length > 0 || browserUI.canReturnToLastTask())
+      if (can !== couldReopen) {
+        couldReopen = can
+        ipc.send('reopenClosedTabState', can)
+      }
+    }
+    tasks.on('*', function () {
+      if (!reopenCheck) reopenCheck = setTimeout(reportReopen, 0)
+    })
+    reportReopen()
+
     ipc.on('addPrivateTab', function () {
       /* new tabs can't be created in modal mode */
       if (modalMode.enabled()) {

@@ -37,6 +37,16 @@ function buildAppMenu (options = {}) {
       }
     },
     {
+      id: 'reopenClosedTab',
+      label: l('tabMenuReopenClosed'),
+      accelerator: getFormattedKeyMapEntry('restoreTab'),
+      click: function (item, window, event) {
+        if (!event.triggeredByAccelerator) {
+          sendIPCToWindow(window, 'reopenClosedTab')
+        }
+      }
+    },
+    {
       id: 'newTask',
       label: l('appMenuNewTask'),
       accelerator: getFormattedKeyMapEntry('addTask'),
@@ -593,10 +603,29 @@ function updateNewTaskItem (win = windows.getCurrent()) {
   item.enabled = !(state && state.privateWindow)
 }
 
+/*
+File > Reopen Closed Tab: greyed out once the window in front has nothing left to reopen, no closed tab and no
+task from before to return to (each window says, js/menuRenderer.js)
+*/
+function updateReopenClosedTabItem (win = windows.getCurrent(), menu = typeof mainMenu !== 'undefined' ? mainMenu : null) {
+  const item = menu && menu.getMenuItemById('reopenClosedTab')
+  if (!item) return
+  const state = win && !win.isDestroyed() && windows.openWindows.some(w => w.win === win) ? windows.getState(win) : null
+  item.enabled = !!(state && state.canReopenClosedTab)
+}
+
+ipc.on('reopenClosedTabState', function (e, can) {
+  const source = windows.windowFromContents(e.sender)
+  if (!source) return
+  windows.getState(source.win).canReopenClosedTab = !!can
+  if (source.win === windows.getCurrent()) updateReopenClosedTabItem(source.win)
+})
+
 // the menu bar again, with the item as it now stands
 function refreshUpdateMenu () {
   if (typeof mainMenu === 'undefined' || !mainMenu || process.platform !== 'darwin') return
   mainMenu = buildAppMenu()
   Menu.setApplicationMenu(mainMenu)
   updateNewTaskItem()
+  updateReopenClosedTabItem()
 }

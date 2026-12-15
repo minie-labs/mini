@@ -135,13 +135,6 @@ function others (tabId, side) {
   }).map(tab => tab.id)
 }
 
-function reopenClosedTab () {
-  const restored = tasks.getSelected().tabHistory.pop()
-  if (restored) {
-    browserUI.addTab(tabs.add(restored), { enterEditMode: false })
-  }
-}
-
 // under the tab, as Search's card hangs from it; where the pointer was if the tab is out of sight
 function siteInformation (tabId, x, y) {
   const el = document.querySelector('.tab-item[data-tab="' + tabId + '"]')
@@ -256,8 +249,8 @@ const tabContextMenu = {
         label: l('tabMenuReopenClosed'),
         accelerator: 'Shift+CmdOrCtrl+T',
         registerAccelerator: false,
-        enabled: tasks.getSelected().tabHistory.stack.length > 0,
-        click: reopenClosedTab
+        enabled: tasks.getSelected().tabHistory.stack.length > 0 || browserUI.canReturnToLastTask(),
+        click: () => browserUI.reopenClosedTab()
       }
     ]
 

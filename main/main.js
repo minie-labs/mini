@@ -546,6 +546,7 @@ function createWindowWithBounds (bounds, customArgs) {
   newWin.on('focus', function () {
     sendIPCToWindow(newWin, 'focus')
     updateNewTaskItem(newWin)
+    updateReopenClosedTabItem(newWin)
   })
 
   newWin.on('blur', function () {
@@ -669,6 +670,7 @@ app.whenReady().then(function () {
 
   mainMenu = buildAppMenu()
   Menu.setApplicationMenu(mainMenu)
+  updateReopenClosedTabItem()
   createDockMenu()
 })
 
@@ -745,6 +747,7 @@ ipc.on('showSecondaryMenu', function (event, data) {
   if (!secondaryMenu) {
     secondaryMenu = buildAppMenu({ secondary: true })
   }
+  updateReopenClosedTabItem(windows.windowFromContents(event.sender)?.win, secondaryMenu)
   secondaryMenu.popup({
     x: data.x,
     y: data.y
