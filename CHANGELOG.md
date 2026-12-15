@@ -8,7 +8,24 @@ gets its line when it's merged. When a version ships, the section takes its numb
 Mini is built on [Min](https://github.com/minbrowser/min); much of its design and behaviour follows
 Search's. What Mini had at its first version is listed by area under **Mini 1.0** below.
 
-## Unreleased
+## Mini 0.1.0-rc.13 (15 December 2026)
+
+### Highlights
+
+- `carbon:play` **Picture in Picture works**: Right-click a video, YouTube's previews too, and choose Picture in Picture to float it over your other windows.
+- `carbon:new-tab` **⌘-click opens behind**: A link you ⌘-click or middle-click opens behind the tab you're on, next to it, and Gmail's links no longer warn about a pop-up blocker.
+- `carbon:restart` **Sites remember you between runs**: What a site keeps for the visit stays when Mini reopens your tabs, so YouTube's larger player stays larger.
+- `carbon:password` **Long login lists scroll**: The saved logins under a field fit in the window and scroll, with Manage Passwords… kept at the foot.
+
+### New Settings
+
+- `carbon:new-tab` newTabsAtEnd **New tabs at the end**: A new tab goes at the end of the line, not next to the current tab. A link you ⌘-click still opens next to the current tab.
+
+### Also New
+
+- Saved passwords are listed A to Z by site, with addresses by number, like 127.0.0.1, at the bottom.
+- On a video inside a link, Open in New Tab comes first, then Picture in Picture.
+- The pointer no longer goes missing over a video after its right-click menu closes.
 
 ### Added
 - Settings › Tabs › Advanced › New tabs: next to the current tab (as before) or at the end of the line. A link you ⌘-click (or middle-click) always opens next to the current tab, and a duplicated tab or the other side of a split stays beside its own.

@@ -2,7 +2,7 @@
   "name": "mini",
   "productName": "Mini",
   "author": "ajimae",
-  "version": "0.1.0-rc.12",
+  "version": "0.1.0-rc.13",
   "description": "A fast, minimal browser that protects your privacy",
   "electronVersion": "45.3.2",
   "main": "main.build.js",
