@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 500" role="img" aria-labelledby="t d">
+  <title id="t">Mini's processes, in layers</title>
+  <desc id="d">At the top, the application's main process. Under it, one window: its browser UI, the overlays above the page, and the tabs' pages, each with its preload script. Beside the window, the places window, one for the whole application, which the browser UI reaches directly over a MessagePort. Everything else passes through the main process over IPC.</desc>
+  <style>
+    svg { --ink: #171717; --muted: #737373; --faint: #b5b5b5; --hairline: #e5e5e5; --card: #f6f6f6; --ground: #ffffff; --wash: rgba(0,0,0,0.05); }
+    @media (prefers-color-scheme: dark) {
+      svg { --ink: #ededed; --muted: #949494; --faint: #5c5c5c; --hairline: #2e2e2e; --card: #242424; --ground: #1c1c1c; --wash: rgba(255,255,255,0.07); }
+    }
+    text { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif; fill: var(--ink); }
+    .d-layer { font-size: 10.5px; font-weight: 600; letter-spacing: 0.08em; fill: var(--muted); }
+    .d-title { font-size: 15px; font-weight: 600; }
+    .d-small { font-size: 13px; font-weight: 600; }
+    .d-note { font-size: 12px; fill: var(--muted); }
+    .d-code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 11.5px; fill: var(--muted); }
+    .d-pill { font-size: 10.5px; font-weight: 600; letter-spacing: 0.04em; fill: var(--muted); }
+    .d-solid { fill: var(--ground); stroke: var(--faint); stroke-width: 1.2; }
+    .d-soft { fill: var(--card); stroke: var(--hairline); stroke-width: 1; }
+    .d-inner { fill: var(--wash); stroke: none; }
+    .d-frame { fill: none; stroke: var(--faint); stroke-width: 1.2; stroke-dasharray: 6 5; }
+    .d-ghost { fill: none; stroke: var(--hairline); stroke-width: 1; stroke-dasharray: 4 4; }
+    .d-rule { stroke: var(--hairline); stroke-width: 1; }
+    .d-wire { stroke: var(--faint); stroke-width: 1.4; fill: none; }
+    .d-port { stroke: var(--faint); stroke-width: 1.4; fill: none; stroke-dasharray: 5 4; }
+    .d-pillbg { fill: var(--ground); stroke: var(--hairline); }
+  </style>
+
+  <!-- the layers, named down the left -->
+  <text class="d-layer" x="20" y="66">APPLICATION</text>
+  <text class="d-layer" x="20" y="223">WINDOWS</text>
+  <text class="d-layer" x="20" y="406">TABS</text>
+  <line class="d-rule" x1="20" y1="126" x2="120" y2="126"/>
+  <line class="d-rule" x1="20" y1="338" x2="120" y2="338"/>
+
+  <!-- application: the main process -->
+  <rect class="d-solid" x="150" y="22" width="710" height="80" rx="14"/>
+  <text class="d-title" x="174" y="52">Main process</text>
+  <text class="d-code" x="836" y="52" text-anchor="end">main/</text>
+  <text class="d-note" x="174" y="78">Windows and every page's view · menus · downloads · permissions · content blocking · settings · updates</text>
+
+  <!-- from main, over IPC: into each window, and to places -->
+  <path class="d-wire" d="M385 102 V150"/>
+  <path class="d-wire" d="M782 102 V186"/>
+  <rect class="d-pillbg" x="397" y="116" width="44" height="20" rx="10"/>
+  <text class="d-pill" x="419" y="130" text-anchor="middle">IPC</text>
+  <rect class="d-pillbg" x="794" y="134" width="44" height="20" rx="10"/>
+  <text class="d-pill" x="816" y="148" text-anchor="middle">IPC</text>
+
+  <!-- a window, one of each -->
+  <rect class="d-frame" x="150" y="150" width="470" height="332" rx="18"/>
+  <text class="d-note" x="170" y="172">Window</text>
+  <text class="d-note" x="600" y="172" text-anchor="end">one per window</text>
+
+  <rect class="d-solid" x="170" y="186" width="430" height="66" rx="12"/>
+  <text class="d-small" x="190" y="212">Browser UI</text>
+  <text class="d-code" x="580" y="212" text-anchor="end">index.html, js/</text>
+  <text class="d-note" x="190" y="235">Tabs, the address field, tasks, suggestions</text>
+
+  <rect class="d-soft" x="170" y="266" width="430" height="58" rx="12"/>
+  <text class="d-small" x="190" y="291">Overlays</text>
+  <text class="d-code" x="580" y="291" text-anchor="end">pages/</text>
+  <text class="d-note" x="190" y="311">Dialogs, tooltips, toasts, find bar, above the page</text>
+
+  <!-- the tabs' pages: sandboxed views, each with its preload -->
+  <rect class="d-solid" x="170" y="346" width="132" height="116" rx="12"/>
+  <text class="d-small" x="186" y="370">Page</text>
+  <text class="d-note" x="186" y="389">sandboxed</text>
+  <rect class="d-inner" x="182" y="404" width="108" height="44" rx="8"/>
+  <text class="d-note" x="194" y="422">preload</text>
+  <text class="d-code" x="194" y="439">js/preload/</text>
+
+  <rect class="d-solid" x="319" y="346" width="132" height="116" rx="12"/>
+  <text class="d-small" x="335" y="370">Page</text>
+  <text class="d-note" x="335" y="389">sandboxed</text>
+  <rect class="d-inner" x="331" y="404" width="108" height="44" rx="8"/>
+  <text class="d-note" x="343" y="422">preload</text>
+  <text class="d-code" x="343" y="439">js/preload/</text>
+
+  <rect class="d-ghost" x="468" y="346" width="132" height="116" rx="12"/>
+  <text class="d-note" x="534" y="401" text-anchor="middle">one per tab</text>
+  <text class="d-note" x="534" y="418" text-anchor="middle">…</text>
+
+  <!-- places: hidden, one for the whole app -->
+  <rect class="d-soft" x="704" y="186" width="156" height="138" rx="14"/>
+  <text class="d-small" x="722" y="212">Places</text>
+  <text class="d-note" x="722" y="231">hidden, one per app</text>
+  <text class="d-note" x="722" y="260">History and</text>
+  <text class="d-note" x="722" y="277">bookmarks</text>
+  <text class="d-code" x="722" y="306">js/places/</text>
+
+  <!-- each window's UI reaches places directly -->
+  <path class="d-port" d="M600 219 H704"/>
+  <text class="d-pill" x="662" y="208" text-anchor="middle" style="font-size:9.5px;letter-spacing:0.02em">MessagePort</text>
+</svg>
