@@ -135,10 +135,26 @@ const passwordViewer = {
 
     return container
   },
+  /*
+  The list's order: A to Z by site (www. left off), then by account; sites reached by their number (127.0.0.1,
+  192.168.1.1, [::1]) and localhost at the bottom, after every named one.
+  */
+  byNumber: function (domain) {
+    const host = (domain || '').toLowerCase().replace(/^\[(.*)\](:\d+)?$/, '$1').replace(/^([^:]*):\d+$/, '$1')
+    return host === 'localhost' || /^\d{1,3}(\.\d{1,3}){3}$/.test(host) || (host.includes(':') && /^[0-9a-f:.]+$/.test(host))
+  },
+  sortLogins: function (list, domainOf, nameOf) {
+    const site = d => (d || '').toLowerCase().replace(/^www\./, '')
+    const compare = (a, b) => (a || '').localeCompare(b || '', undefined, { sensitivity: 'base', numeric: true })
+    return list.slice().sort((a, b) =>
+      passwordViewer.byNumber(domainOf(a)) - passwordViewer.byNumber(domainOf(b)) ||
+      compare(site(domainOf(a)), site(domainOf(b))) ||
+      compare(nameOf(a), nameOf(b)))
+  },
   _renderPasswordList: function (credentials) {
     empty(passwordViewer.listContainer)
 
-    credentials.forEach(function (cred) {
+    passwordViewer.sortLogins(credentials, c => c.domain, c => c.username).forEach(function (cred) {
       passwordViewer.listContainer.appendChild(passwordViewer.createCredentialListElement(cred))
     })
 
@@ -147,7 +163,7 @@ const passwordViewer = {
     passwordViewer.listContainer.appendChild(passwordsEnd)
     ipcRenderer.invoke('passkeyAll').then(function (passkeys) {
       if (!passwordsEnd.isConnected) return
-      ;(passkeys || []).forEach(function (passkey) {
+      passwordViewer.sortLogins(passkeys || [], p => p.rpId, p => p.userName || p.displayName).forEach(function (passkey) {
         passwordViewer.listContainer.insertBefore(passwordViewer.createPasskeyElement(passkey), passwordsEnd)
       })
       passwordViewer._updatePasswordListFooter()
@@ -155,7 +171,7 @@ const passwordViewer = {
 
     const neverSaveDomains = settings.get('passwordsNeverSaveDomains') || []
 
-    neverSaveDomains.forEach(function (domain) {
+    passwordViewer.sortLogins(neverSaveDomains, d => d, () => '').forEach(function (domain) {
       passwordViewer.listContainer.appendChild(passwordViewer.createNeverSaveDomainElement(domain))
     })
 

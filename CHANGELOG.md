@@ -10,7 +10,12 @@ Search's. What Mini had at its first version is listed by area under **Mini 1.0*
 
 ## Unreleased
 
+### Changed
+- Saved passwords (Settings › Passwords › Saved Passwords) are listed A to Z by site, then account; sites reached by their number (127.0.0.1, a router's) and localhost at the bottom. Passkeys, after them, the same.
+- A video's menu on a link (YouTube's previews) has Open in New Tab at its top, and Picture in Picture under the link's items.
+
 ### Fixed
+- The pointer no longer goes missing over a video after its right-click menu closes (YouTube's previews hide it when it's still, and the page didn't hear it move again): the page is told where it is.
 - A long list of saved logins under a field scrolls, and fits in the window (above the field when there's more room there), with Manage Passwords… kept at its foot; it ran off the bottom of the page.
 - Picture in Picture, from a video's menu, works: on a site's player and on YouTube's previews alike, and on a video in a frame inside the page. Choosing it again brings the video back.
 - Sites keep what they save for the visit (session cookies) from one run of Mini to the next, as Chrome does when it reopens your tabs: YouTube's larger player stays larger. Not when Mini starts with a new task and leaves the old tabs (Settings › Startup).
