@@ -4,8 +4,8 @@ Yesterday, then the date), each day a card of rows: the site's icon, the page's 
 time; pointed at, Remove takes the time's place. Typing in the field searches everywhere you've been, by title
 or address. A click opens a page in this tab (⌘-click, or the middle button, in a new one behind it); a
 right-click gives Open in New Tab, Copy Link and Remove From History. Clear… asks first. ↑ and ↓ go from row
-to row, Return opens, ⌘F searches. More rows come as you scroll. What it shows is asked of the browser UI
-(js/miniPages.js), and drawn again when the history changes.
+to row, Return opens, ⌘F searches. Rows are asked of the browser UI (js/miniPages.js) 200 at a time, more as
+you scroll, a search made there; drawn again when the history changes.
 */
 
 const days = document.getElementById('days')
@@ -14,9 +14,12 @@ const count = document.getElementById('count')
 const empty = document.getElementById('empty')
 const clear = document.getElementById('clear')
 
-let all = []
-let found = []
-let shown = 200 // drawn so far; more as the page scrolls toward the end
+const pageSize = 200
+let rows = [] // the rows asked for so far, newest first
+let found = 0 // how many the search finds (all of them, without one)
+let total = 0 // every page in the history
+let asking = null // the request under way
+let asked = 0 // which request is the latest, so an older answer is dropped
 const icons = {} // url -> data URL, or null (asked, none)
 
 function letterFor (url) {
@@ -81,12 +84,11 @@ function makeRow (item) {
 }
 
 function draw () {
-  const words = find.value.trim().toLowerCase().split(/\s+/).filter(Boolean)
-  found = words.length ? all.filter(i => words.every(w => (i.title + ' ' + i.url).toLowerCase().includes(w))) : all
+  const searching = find.value.trim() !== ''
   const frag = document.createDocumentFragment()
   let day = null
   let card = null
-  found.slice(0, shown).forEach(function (item) {
+  rows.forEach(function (item) {
     const label = dayLabel(item.lastVisit)
     if (label !== day) {
       day = label
@@ -100,20 +102,20 @@ function draw () {
     card.appendChild(makeRow(item))
   })
   days.replaceChildren(frag)
-  empty.hidden = found.length > 0
-  empty.querySelector('strong').textContent = words.length ? l('historyNothingFound') : l('historyEmpty')
-  empty.querySelector('span').textContent = words.length ? '' : l('historyEmptySub')
-  count.textContent = all.length === 1 ? l('historyCountOne') : l('historyCount').replace('%n', all.length.toLocaleString())
-  clear.disabled = !all.length
+  empty.hidden = found > 0
+  empty.querySelector('strong').textContent = searching ? l('historyNothingFound') : l('historyEmpty')
+  empty.querySelector('span').textContent = searching ? '' : l('historyEmptySub')
+  count.textContent = total === 1 ? l('historyCountOne') : l('historyCount').replace('%n', total.toLocaleString())
+  clear.disabled = !total
+  document.getElementById('export').disabled = !total
   fetchIcons()
 }
 
 // more rows as the end comes near
 window.addEventListener('scroll', function () {
   fetchIcons()
-  if (shown < found.length && window.innerHeight + window.scrollY > document.body.scrollHeight - 800) {
-    shown += 200
-    draw()
+  if (!asking && rows.length < found && window.innerHeight + window.scrollY > document.body.scrollHeight - 800) {
+    more()
   }
 }, { passive: true })
 
@@ -131,9 +133,26 @@ function fetchIcons () {
   }).catch(() => {})
 }
 
-async function load () {
-  all = await ask('list')
-  draw()
+// from the top: as many rows as are drawn already (at least a page), so a change doesn't scroll the page back
+function load () {
+  return fetchRows(0, Math.max(pageSize, rows.length))
+}
+// the next page of rows, at the end
+function more () {
+  return fetchRows(rows.length, pageSize)
+}
+function fetchRows (offset, limit) {
+  const id = ++asked
+  asking = ask('list', { offset, limit, query: find.value }).then(function (got) {
+    if (id !== asked) return
+    rows = offset === 0 ? got.items : rows.concat(got.items)
+    found = got.found
+    total = got.total
+    draw()
+  }).catch(() => {}).finally(function () {
+    if (id === asked) asking = null
+  })
+  return asking
 }
 
 days.addEventListener('click', function (e) {
@@ -155,11 +174,17 @@ days.addEventListener('contextmenu', function (e) {
   e.preventDefault()
   ask('menu', { url: row.dataset.url })
 })
+// a search asks again from the top, once the typing pauses
+let findTimer = null
 find.addEventListener('input', function () {
-  shown = 200
-  draw()
+  clearTimeout(findTimer)
+  findTimer = setTimeout(function () {
+    rows = []
+    load().then(() => window.scrollTo(0, 0))
+  }, 120)
 })
 clear.addEventListener('click', () => ask('clear'))
+document.getElementById('export').addEventListener('click', () => ask('export'))
 
 // the keys: ⌘F searches; ↑ and ↓ from row to row; Return opens
 document.addEventListener('keydown', function (e) {

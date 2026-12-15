@@ -227,7 +227,7 @@ html.dark-mode .row input {
   font-weight: 600;
 }
 
-/* the foot: ways in at the left, a new folder and the count at the right */
+/* the foot: ways in at the left, Export…, a new folder and the count at the right */
 .foot {
   flex: none;
   display: flex;

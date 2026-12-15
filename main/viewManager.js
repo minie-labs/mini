@@ -639,6 +639,20 @@ function raiseReasons (win) {
   state.uiRaisedFor = state.uiRaisedFor || new Set()
   return state.uiRaisedFor
 }
+// File > Export as PDF… (js/fileMenu.js): the tab's page, as printed, written where chosen
+ipc.handle('exportPageAsPDF', async function (e, data) {
+  const view = data && viewMap[data.id]
+  if (!view || !data.path) return false
+  try {
+    const pdf = await view.webContents.printToPDF({ printBackground: true })
+    await require('fs').promises.writeFile(data.path, pdf)
+    return true
+  } catch (err) {
+    console.warn('export as PDF failed', err)
+    return false
+  }
+})
+
 ipc.handle('raiseBrowserUI', function (e, reason = 'default') {
   const win = windows.windowFromContents(e.sender)?.win
   if (win) {

@@ -13,7 +13,7 @@
 
   <!--
   History, in a tab of its own, as Search has it: a title, a field to search everywhere you've been, the pages by
-  day (Today, Yesterday, then the date), each day a card of rows, and at the foot how many pages and Clear….
+  day (Today, Yesterday, then the date), each day a card of rows, and at the foot how many pages, Export… and Clear….
   history.js fills it.
   -->
 
@@ -28,7 +28,10 @@
       <div class="empty" id="empty" hidden><strong></strong><span></span></div>
       <footer class="foot">
         <span id="count" class="note" aria-live="polite"></span>
-        <button id="clear" class="pill" data-string="historyClear"></button>
+        <span class="actions">
+          <button id="export" class="pill" data-string="historyExport"></button>
+          <button id="clear" class="pill" data-string="historyClear"></button>
+        </span>
       </footer>
     </main>
 

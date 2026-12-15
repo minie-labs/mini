@@ -228,6 +228,48 @@ const bookmarks = {
     const root = doc.querySelector('dl')
     return root ? read(root) : []
   },
+  /*
+  A bookmarks file, as every browser writes and reads them (Search's Bookmarks.html): nodes are bookmarks
+  { title, url, added } and folders { name, children }, in order
+  */
+  htmlFromTree: function (title, nodes) {
+    const esc = s => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+    const out = [
+      '<!DOCTYPE NETSCAPE-Bookmark-file-1>',
+      '<!-- This is an automatically generated file.',
+      '     It will be read and overwritten.',
+      '     DO NOT EDIT! -->',
+      '<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=UTF-8">',
+      '<TITLE>' + esc(title) + '</TITLE>',
+      '<H1>' + esc(title) + '</H1>'
+    ]
+    const list = function (nodes, depth) {
+      const pad = '    '.repeat(depth)
+      out.push(pad + '<DL><p>')
+      nodes.forEach(function (node) {
+        if (node.children) {
+          out.push(pad + '    <DT><H3>' + esc(node.name) + '</H3>')
+          list(node.children, depth + 1)
+        } else {
+          const added = node.added ? ' ADD_DATE="' + Math.round(node.added / 1000) + '"' : ''
+          out.push(pad + '    <DT><A HREF="' + esc(node.url) + '"' + added + '>' + esc(node.title) + '</A>')
+        }
+      })
+      out.push(pad + '</DL><p>')
+    }
+    list(nodes, 0)
+    return out.join('\n') + '\n'
+  },
+  // every bookmark in its folder, a folder's bookmarks before the folders inside it, as Search writes them
+  toHTML: async function () {
+    const all = await bookmarks.all()
+    const known = folders()
+    const inside = function (folder) {
+      return all.filter(b => b.folder === folder).map(b => ({ title: b.title, url: urlParser.getSourceURL(b.url), added: b.bookmarkedAt }))
+        .concat(known.filter(f => (f.parent || null) === folder).map(f => ({ name: f.name, children: inside(f.id) })))
+    }
+    return bookmarks.htmlFromTree('Bookmarks', inside(null))
+  },
   // the browsers on this Mac with bookmarks to bring in
   browsers: function () {
     return require('util/browserBookmarks.js').find()

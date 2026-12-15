@@ -398,6 +398,7 @@ list.addEventListener('drop', function (e) {
 
 document.getElementById('bring-in').addEventListener('click', () => ask('bringInMenu'))
 document.getElementById('from-file').addEventListener('click', () => ask('file'))
+document.getElementById('export').addEventListener('click', () => ask('export'))
 document.getElementById('new-folder').addEventListener('click', async function () {
   find.value = ''
   const id = await ask('newFolder')

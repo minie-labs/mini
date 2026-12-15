@@ -484,6 +484,25 @@ const tabBar = {
       return Array.from(container.children).filter(el => el.classList.contains('tab-item') && el !== drag.el)
     }
 
+    /*
+    The tab in hand where this page can't draw it, over the pages or out of the window: a copy of it under the
+    pointer, in a window of its own (main/miniTabGhost.js)
+    */
+    function ghost (on) {
+      if (!drag || drag.ghost === on) return
+      drag.ghost = on
+      if (on) {
+        var tab = tabs.get(drag.el.getAttribute('data-tab'))
+        ipc.send('tabGhostShow', { title: (tab && tab.title) || l('newTabLabel'), width: drag.width, height: drag.height, grabX: drag.grabX, grabY: drag.grabY })
+      } else {
+        ipc.send('tabGhostHide')
+      }
+    }
+
+    function outsideWindow (e) {
+      return e.clientX < 0 || e.clientY < 0 || e.clientX >= window.innerWidth || e.clientY >= window.innerHeight
+    }
+
     // where the dragged tab's middle is now, along the row or column
     function draggedMiddle (e) {
       return horizontal()
@@ -552,12 +571,22 @@ const tabBar = {
         require('splitDrop.js').begin(drag.el.getAttribute('data-tab'))
       }
 
+      // out of the window (to another, or a window of its own when let go): no split offered, nothing moves here
+      if (outsideWindow(e)) {
+        require('splitDrop.js').show(null, null)
+        drag.el.classList.add('carried-out')
+        ghost(true)
+        return
+      }
+
       // over the pages: the tab isn't moved a place meanwhile
       if (require('splitDrop.js').move(e.clientX, e.clientY)) {
         drag.el.classList.add('carried-out')
+        ghost(true)
         return
       }
       drag.el.classList.remove('carried-out')
+      ghost(false)
 
       var place = placeFor(draggedMiddle(e))
       var next = drag.el.nextElementSibling
@@ -577,15 +606,18 @@ const tabBar = {
         return
       }
       var d = drag
+      if (d.ghost) ipc.send('tabGhostHide')
       drag = null
       try { container.releasePointerCapture(d.pointerId) } catch (err) {}
       if (!d.started) {
         return
       }
 
-      // let go over a page (split there, or nothing), or put back with Esc: the column stays as it was
+      // let go out of the window (below); over a page (split there, or nothing), or put back with Esc: the
+      // column stays as it was
       var splitDrop = require('splitDrop.js')
-      var leftAlone = splitDrop.finish() || splitDrop.cancelled
+      var outside = !!e && e.type === 'pointerup' && outsideWindow(e) && !splitDrop.cancelled
+      var leftAlone = outside ? (splitDrop.clear(), false) : (splitDrop.finish() || splitDrop.cancelled)
       splitDrop.cancelled = false
       d.el.classList.remove('carried-out')
 
@@ -610,6 +642,25 @@ const tabBar = {
 
       if (leftAlone) {
         tabBar.updateAll()
+        return
+      }
+
+      /*
+      Let go outside the window: onto another of Mini's windows, into the task it shows; where there's none,
+      a window of its own there (js/navbar/tabContextMenu.js). The row is put back as it was meanwhile.
+      */
+      if (outside) {
+        var outId = d.el.getAttribute('data-tab')
+        var dropAt = { x: Math.round(e.screenX), y: Math.round(e.screenY) }
+        tabBar.updateAll()
+        ipc.invoke('windowAtPoint', dropAt).then(function (windowId) {
+          var tabMenu = require('navbar/tabContextMenu.js')
+          if (windowId) {
+            tabMenu.moveToWindow(outId, windowId)
+          } else {
+            tabMenu.moveToNewWindow(outId, dropAt)
+          }
+        })
         return
       }
 

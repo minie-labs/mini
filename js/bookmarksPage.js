@@ -150,6 +150,10 @@ const requests = {
       }
     }))])
   },
+  // Export…: as File › Export Bookmarks… (js/fileMenu.js)
+  export: async function () {
+    return require('fileMenu.js').exportBookmarks()
+  },
   // File…: a bookmarks file (.html), its folders kept
   file: async function (arg, tabId) {
     const chosen = await ipc.invoke('showOpenDialog', { filters: [{ name: 'HTML', extensions: ['htm', 'html'] }] })

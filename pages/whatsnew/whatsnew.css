@@ -8,8 +8,8 @@ body {
 }
 
 #whatsnew {
-  /* the width every page of Mini's own has (css/base.css) */
-  width: var(--page-width);
+  /* a narrow column of its own, as Search's (512pt whatever the window's width), not the width of Mini's other pages */
+  width: min(512px, 100% - 64px);
   margin: 0 auto;
   padding: 56px 0 96px;
 }

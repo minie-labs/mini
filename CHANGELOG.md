@@ -10,8 +10,28 @@ Search's. What Mini had at its first version is listed by area under **Mini 1.0*
 
 ## Unreleased
 
+### Highlights
+
+- `carbon:restart` **Reopen Closed Tab**: File › Reopen Closed Tab (⇧⌘T) brings back the tab you last closed.
+- `carbon:export` **Export your browsing**: Export your tasks, bookmarks and history from the File menu, or from the History and Bookmarks pages.
+- `carbon:new-tab` **Tabs between windows**: Drag a tab out to give it a window of its own, or onto another window to move it there.
+
+### Also New
+
+- File › Open Address…, Open File…, Share…, Save Page As…, Export as PDF… and Print….
+- Move Tab to New Window (⌃⌘N).
+- What's New is narrower, as Search's.
+
 ### Added
-- File › Reopen Closed Tab (⇧⌘T), after New Private Tab as in Search: the tab you last closed. Right after Mini starts, in the new empty task, it takes you back to the tabs you had, as the Return to Task suggestion does. Greyed out when there's nothing to reopen.
+- File › Reopen Closed Tab (⇧⌘T), greyed out when there's nothing to reopen.
+- File › Open Address…, Open File…, Share…, Save Page As…, Export as PDF… and Print….
+- File › Export Tasks…, Export Bookmarks… and Export History…, in Search's formats.
+- Export… on the History and Bookmarks pages.
+- Move Tab to New Window (⌃⌘N), and tabs dragged out of a window or onto another one.
+
+### Changed
+- What's New is narrower, as Search's.
+- History and What's New load as you scroll.
 
 ## Mini 0.1.0-rc.13 (15 December 2026)
 

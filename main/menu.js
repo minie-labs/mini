@@ -37,16 +37,6 @@ function buildAppMenu (options = {}) {
       }
     },
     {
-      id: 'reopenClosedTab',
-      label: l('tabMenuReopenClosed'),
-      accelerator: getFormattedKeyMapEntry('restoreTab'),
-      click: function (item, window, event) {
-        if (!event.triggeredByAccelerator) {
-          sendIPCToWindow(window, 'reopenClosedTab')
-        }
-      }
-    },
-    {
       id: 'newTask',
       label: l('appMenuNewTask'),
       accelerator: getFormattedKeyMapEntry('addTask'),
@@ -74,6 +64,17 @@ function buildAppMenu (options = {}) {
       accelerator: getFormattedKeyMapEntry('addPrivateWindow'),
       click: function () {
         createWindow({ privateWindow: true })
+      }
+    },
+    { type: 'separator' },
+    {
+      id: 'reopenClosedTab',
+      label: l('tabMenuReopenClosed'),
+      accelerator: getFormattedKeyMapEntry('restoreTab'),
+      click: function (item, window, event) {
+        if (!event.triggeredByAccelerator) {
+          sendIPCToWindow(window || windows.getCurrent(), 'reopenClosedTab')
+        }
       }
     }
   ]
@@ -200,6 +201,55 @@ function buildAppMenu (options = {}) {
         ...(!options.secondary ? tabTaskActions : []),
         ...(!options.secondary ? [{ type: 'separator' }] : []),
         {
+          label: l('appMenuOpenAddress'),
+          accelerator: getFormattedKeyMapEntry('enterEditMode'),
+          click: function (item, window, event) {
+            if (!event.triggeredByAccelerator) {
+              sendIPCToWindow(window || windows.getCurrent(), 'openAddress')
+            }
+          }
+        },
+        {
+          label: l('appMenuOpenFile'),
+          accelerator: 'CmdOrCtrl+O',
+          click: function (item, window) {
+            openFiles(window || windows.getCurrent())
+          }
+        },
+        {
+          type: 'separator'
+        },
+        {
+          label: l('appMenuExportTasks'),
+          click: function (item, window) {
+            sendIPCToWindow(window || windows.getCurrent(), 'exportTasks')
+          }
+        },
+        {
+          label: l('appMenuExportBookmarks'),
+          click: function (item, window) {
+            sendIPCToWindow(window || windows.getCurrent(), 'exportBookmarks')
+          }
+        },
+        {
+          label: l('appMenuExportHistory'),
+          click: function (item, window) {
+            sendIPCToWindow(window || windows.getCurrent(), 'exportHistory')
+          }
+        },
+        {
+          type: 'separator'
+        },
+        // macOS's share menu: there's none on Windows or Linux
+        ...(process.platform === 'darwin' ? [{
+          id: 'sharePage',
+          label: l('appMenuShare'),
+          click: function (item, window) {
+            sendIPCToWindow(window || windows.getCurrent(), 'sharePage')
+          }
+        }] : []),
+        {
+          id: 'savePageAs',
           label: l('appMenuSavePageAs'),
           accelerator: 'CmdOrCtrl+Shift+s',
           click: function (item, window) {
@@ -207,9 +257,14 @@ function buildAppMenu (options = {}) {
           }
         },
         {
-          type: 'separator'
+          id: 'exportPDF',
+          label: l('appMenuExportPDF'),
+          click: function (item, window) {
+            sendIPCToWindow(window || windows.getCurrent(), 'exportPDF')
+          }
         },
         {
+          id: 'print',
           label: l('appMenuPrint'),
           accelerator: 'CmdOrCtrl+p',
           click: function (item, window) {
@@ -469,6 +524,19 @@ function buildAppMenu (options = {}) {
           {
             type: 'separator'
           },
+          // the tab in front to a window of its own (js/navbar/tabContextMenu.js moveToNewWindow)
+          {
+            label: l('appMenuMoveTabToNewWindow'),
+            accelerator: getFormattedKeyMapEntry('moveTabToNewWindow'),
+            click: function (item, window, event) {
+              if (!event.triggeredByAccelerator) {
+                sendIPCToWindow(window || windows.getCurrent(), 'moveTabToNewWindow')
+              }
+            }
+          },
+          {
+            type: 'separator'
+          },
           {
             label: l('appMenuBringToFront'),
             role: 'front'
@@ -604,14 +672,37 @@ function updateNewTaskItem (win = windows.getCurrent()) {
 }
 
 /*
-File > Reopen Closed Tab: greyed out once the window in front has nothing left to reopen, no closed tab and no
-task from before to return to (each window says, js/menuRenderer.js)
+The File menu's items that need something to act on, greyed out when the window in front hasn't it (each
+window says, js/menuRenderer.js): Reopen Closed Tab, a closed tab or a task from before to return to; Share…,
+Save Page As…, Export as PDF… and Print…, a page (not a new tab, or one of Mini's own pages)
 */
-function updateReopenClosedTabItem (win = windows.getCurrent(), menu = typeof mainMenu !== 'undefined' ? mainMenu : null) {
-  const item = menu && menu.getMenuItemById('reopenClosedTab')
-  if (!item) return
-  const state = win && !win.isDestroyed() && windows.openWindows.some(w => w.win === win) ? windows.getState(win) : null
-  item.enabled = !!(state && state.canReopenClosedTab)
+function updateFileMenuItems (win = windows.getCurrent(), menu = typeof mainMenu !== 'undefined' ? mainMenu : null) {
+  if (!menu) return
+  const known = win && !win.isDestroyed() && windows.openWindows.some(w => w.win === win)
+  const state = (known && windows.getState(win).menuState) || {}
+  const set = function (id, enabled) {
+    const item = menu.getMenuItemById(id)
+    if (item) item.enabled = !!enabled
+  }
+  set('reopenClosedTab', state.reopenClosedTab)
+  ;['sharePage', 'savePageAs', 'exportPDF', 'print'].forEach(id => set(id, state.page))
+}
+
+// File > Open File…: files chosen, each in a tab, as a file opened from outside Mini is
+/*
+File › Open File…: only what Mini can show in a tab, as Search's has it, the rest greyed out: a page, a PDF (in
+Mini's viewer), a picture or a text file. Search's list, without what Chromium can't show (web archives, HEIC,
+TIFF), and with saved pages (.mht), which Mini opens.
+*/
+const openableFiles = ['html', 'htm', 'xhtml', 'mht', 'mhtml', 'pdf', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp', 'txt']
+
+async function openFiles (win) {
+  const options = { properties: ['openFile', 'multiSelections'], filters: [{ name: l('appMenuOpenFileTypes'), extensions: openableFiles }] }
+  const result = win ? await dialog.showOpenDialog(win, options) : await dialog.showOpenDialog(options)
+  if (result.canceled) return
+  result.filePaths.forEach(function (file) {
+    sendIPCToWindow(win, 'addTab', { url: pathToFileURL(file).href })
+  })
 }
 
 // the menu bar again, with the item as it now stands
@@ -620,5 +711,5 @@ function refreshUpdateMenu () {
   mainMenu = buildAppMenu()
   Menu.setApplicationMenu(mainMenu)
   updateNewTaskItem()
-  updateReopenClosedTabItem()
+  updateFileMenuItems()
 }

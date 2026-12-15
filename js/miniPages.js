@@ -47,14 +47,31 @@ function openURL (url, how) {
 
 /* ---- History ---- */
 
+// the history, newest first, as it was when the page last asked from the top: a page's later rows come from it
+let historyKept = []
+
 const historyRequests = {
-  // every page visited, newest first: its address, title and last visit (the page groups them by day)
-  list: async function () {
-    const items = (await places.getAllItems()) || []
-    return items
-      .filter(i => i && /^(https?|file):/i.test(i.url || '') && i.lastVisit)
-      .sort((a, b) => b.lastVisit - a.lastVisit)
-      .map(i => ({ url: i.url, title: i.title || '', lastVisit: i.lastVisit, visitCount: i.visitCount || 1 }))
+  /*
+  A page of the history, newest first: each row's address, title and last visit (the page groups them by day).
+  Only what's asked for goes to the page, 200 rows at a time as it scrolls; a search is made here, over all of
+  it, by title or address. From the top (offset 0) the history is read afresh.
+  */
+  list: async function ({ offset = 0, limit = 200, query = '' }) {
+    if (offset === 0 || !historyKept.length) {
+      const items = (await places.getAllItems()) || []
+      historyKept = items
+        .filter(i => i && /^(https?|file):/i.test(i.url || '') && i.lastVisit)
+        .sort((a, b) => b.lastVisit - a.lastVisit)
+    }
+    const words = String(query).trim().toLowerCase().split(/\s+/).filter(Boolean)
+    const found = words.length
+      ? historyKept.filter(i => words.every(w => ((i.title || '') + ' ' + i.url).toLowerCase().includes(w)))
+      : historyKept
+    return {
+      items: found.slice(offset, offset + limit).map(i => ({ url: i.url, title: i.title || '', lastVisit: i.lastVisit })),
+      found: found.length,
+      total: historyKept.length
+    }
   },
   open: async function ({ url, how }) {
     openURL(url, how)
@@ -65,6 +82,10 @@ const historyRequests = {
   remove: async function ({ url }) {
     await places.deleteHistory(url)
     tellAll('history', 'changed')
+  },
+  // Export…: as File › Export History… (js/fileMenu.js)
+  export: async function () {
+    return require('fileMenu.js').exportHistory()
   },
   // asked first, as Search asks before deleting
   clear: async function () {

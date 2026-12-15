@@ -83,6 +83,10 @@ const defaultKeybindings = {
       browserUI.moveTabRight(tabs.getSelected())
     })
 
+    keybindings.defineShortcut('moveTabToNewWindow', function (e) {
+      require('navbar/tabContextMenu.js').moveToNewWindow(tabs.getSelected())
+    })
+
     keybindings.defineShortcut('restoreTab', function (e) {
       browserUI.reopenClosedTab()
     })

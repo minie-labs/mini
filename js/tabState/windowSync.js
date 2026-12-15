@@ -92,10 +92,12 @@ const windowSync = {
             browserUI.addTask()
           }
         }
-        //if a tab was added or removed from our task, force a rerender
+        //if a tab was added or removed from our task, force a rerender (a tab added: one another window gave
+        // this one, js/navbar/tabContextMenu.js moveToWindow)
         if (
           (event[0] === 'tab-splice' &&  event[1] === priorSelectedTask)
           || (event[0] === 'tab-destroyed' && event[2] === priorSelectedTask)
+          || (event[0] === 'tab-added' && event[4] === priorSelectedTask)
          ) {
               browserUI.switchToTask(tasks.getSelected().id)
               browserUI.switchToTab(tabs.getSelected())

@@ -201,7 +201,7 @@ body {
   font-weight: 600;
 }
 
-/* the foot, at the bottom of the window: how many pages, and Clear… */
+/* the foot, at the bottom of the window: how many pages, Export… and Clear… */
 .foot {
   margin-top: auto;
   position: sticky;
@@ -213,6 +213,10 @@ body {
   padding: 14px 0 22px;
   border-top: 1px solid var(--hairline);
   background: var(--ground);
+}
+.foot .actions {
+  display: flex;
+  gap: 8px;
 }
 #days:not(:empty) {
   margin-bottom: 28px;
