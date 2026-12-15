@@ -248,7 +248,7 @@ stop the other preload scripts after it (scripts/buildPreload.js puts them in on
     const own = loginsSource === 'keychain'
     if (!own && !loginsSource) return
     const foot = document.createElement('div')
-    foot.style.cssText = 'display: flex; align-items: center; gap: 8px; margin-top: 3px; padding: 6px 9px; border-top: 0.5px solid ' + (dark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.08)') + '; border-radius: 0 0 8px 8px; cursor: default; transition: background-color 0.12s;'
+    foot.style.cssText = 'flex: none; display: flex; align-items: center; gap: 8px; margin: 0 4px 4px; padding: 6px 9px; border-top: 0.5px solid ' + (dark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.08)') + '; border-radius: 0 0 8px 8px; cursor: default; transition: background-color 0.12s;'
     if (own) {
       const icon = keyIcon(13, 1.75)
       icon.style.flex = 'none'
@@ -308,7 +308,8 @@ stop the other preload scripts after it (scripts/buildPreload.js puts them in on
       'box-sizing: border-box',
       'min-width: ' + Math.max(220, Math.round(rect.width)) + 'px',
       'max-width: 360px',
-      'padding: 4px',
+      'display: flex',
+      'flex-direction: column',
       'border-radius: 12px',
       'corner-shape: superellipse(1.4)',
       'background: ' + (dark ? '#262626' : '#ffffff'),
@@ -321,30 +322,57 @@ stop the other preload scripts after it (scripts/buildPreload.js puts them in on
       'transition: opacity 0.14s, transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1)'
     ].join(';')
     list.id = 'password-autocomplete-list'
-    // under the field, and kept there as the page scrolls or moves
+    // the logins scroll in a part of their own, the foot (Manage Passwords…) staying put under them
+    const rows = document.createElement('div')
+    rows.style.cssText = 'flex: 0 1 auto; min-height: 0; padding: 4px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: ' +
+      (dark ? 'rgba(255,255,255,0.25) transparent' : 'rgba(0,0,0,0.25) transparent')
+    list.appendChild(rows)
+    // pressing the scroll bar mustn't take the focus from the field (which would close the list)
+    list.addEventListener('mousedown', function (e) {
+      if (e.isTrusted) e.preventDefault()
+    })
+    // under the field (above it, when there's more room there), as tall as the window lets it be, and kept
+    // there as the page scrolls or moves
     const place = function () {
       const r = field.getBoundingClientRect()
-      list.style.top = (r.bottom + 6) + 'px'
+      const gap = 6
+      const margin = 8
+      const below = window.innerHeight - r.bottom - gap - margin
+      const above = r.top - gap - margin
+      // all of it, scrolled or not: the rows, and the foot under them
+      const natural = rows.scrollHeight + (list.lastChild !== rows ? list.lastChild.offsetHeight + 4 : 0)
+      const up = natural > below && above > below
+      const room = Math.max(120, up ? above : below)
+      list.style.maxHeight = room + 'px'
       list.style.left = r.left + 'px'
+      if (up) {
+        list.style.top = 'auto'
+        list.style.bottom = (window.innerHeight - r.top + gap) + 'px'
+      } else {
+        list.style.bottom = 'auto'
+        list.style.top = (r.bottom + gap) + 'px'
+      }
     }
-    place()
-    window.addEventListener('scroll', place, true)
-    list._stop = () => window.removeEventListener('scroll', place, true)
+    // a scroll of the list itself moves nothing
+    const onScroll = e => { if (e.target !== rows) place() }
+    window.addEventListener('scroll', onScroll, true)
+    list._stop = () => window.removeEventListener('scroll', onScroll, true)
 
     // passkeys first, then this host's logins (the one sent on the step before at their top), then, under a
     // quiet line, the rest of the site's (as Search's list has them)
-    passkeys.forEach(passkey => addPasskeyOption(list, passkey, dark))
+    passkeys.forEach(passkey => addPasskeyOption(rows, passkey, dark))
     const ordered = logins.slice().sort((a, b) => (b.username === lastUsername) - (a.username === lastUsername))
     const here = c => !c.domain || c.domain.replace(/^www\./, '') === thisHost()
-    ordered.filter(here).forEach(cred => addOption(list, cred, dark))
+    ordered.filter(here).forEach(cred => addOption(rows, cred, dark))
     const elsewhere = ordered.filter(c => !here(c))
     if (elsewhere.length) {
-      if (list.childNodes.length) addHeading(list, 'Other accounts on ' + (loginsSite || thisHost()), dark)
-      elsewhere.forEach(cred => addOption(list, cred, dark))
+      if (rows.childNodes.length) addHeading(rows, 'Other accounts on ' + (loginsSite || thisHost()), dark)
+      elsewhere.forEach(cred => addOption(rows, cred, dark))
     }
     addFooter(list, dark)
     document.documentElement.appendChild(list)
     currentList = list
+    place()
     requestAnimationFrame(function () {
       list.style.opacity = '1'
       list.style.transform = 'none'

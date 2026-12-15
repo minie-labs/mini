@@ -36,17 +36,20 @@ const webviewMenu = {
 
     const openInBackground = !settings.get('openTabsInForeground')
 
-    /* Picture in Picture */
+    /* Picture in Picture: after the link's items (a video on YouTube is in a link: Open in New Tab first) */
 
-    if (extraData.hasVideo) {
-      menuSections.push([
+    // a video under the pointer: on the page, or in a frame inside it (the menu's own params say so)
+    var pictureInPictureSection = null
+    if (extraData.hasVideo || data.mediaType === 'video') {
+      pictureInPictureSection = [
         {
           label: l('pictureInPicture'),
           click: function () {
-            webviews.callAsync(tabs.getSelected(), 'send', ['enterPictureInPicture', { x: data.x, y: data.y }])
+            // the main process runs it as a click would (main/viewManager.js)
+            ipc.send('pictureInPicture', { id: tabs.getSelected(), x: data.x, y: data.y })
           }
         }
-      ])
+      ]
     }
 
     /* Spellcheck */
@@ -130,6 +133,10 @@ const webviewMenu = {
       })
 
       menuSections.push(linkActions)
+    }
+
+    if (pictureInPictureSection) {
+      menuSections.push(pictureInPictureSection)
     }
 
     /* images */
