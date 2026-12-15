@@ -28,6 +28,7 @@ Search's. What Mini had at its first version is listed by area under **Mini 1.0*
 - File › Export Tasks…, Export Bookmarks… and Export History…, in Search's formats.
 - Export… on the History and Bookmarks pages.
 - Move Tab to New Window (⌃⌘N), and tabs dragged out of a window or onto another one.
+- The New Tab button's tooltip shows its shortcut (⌘T).
 
 ### Changed
 - What's New is narrower, as Search's.
