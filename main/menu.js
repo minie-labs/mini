@@ -459,10 +459,31 @@ function buildAppMenu (options = {}) {
             {
               label: l('appMenuReloadBrowser'),
               accelerator: (isDevelopmentMode ? 'alt+CmdOrCtrl+R' : undefined),
+              /*
+              Every window closed and one opened afresh, its tasks read back from the session. As when quitting,
+              each window's tasks are kept (main.js, window-tasks-closing): closed one at a time, the windows'
+              own tasks went with them. The new window opens once they're gone, so it reads the whole session.
+              */
               click: function (item, focusedWindow) {
+                const closing = windows.getAll()
+                windows.reloadingBrowser = true
                 destroyAllViews()
-                windows.getAll().forEach(win => { win.closeAnswered = true; win.close() })
-                createWindow()
+                let left = closing.length
+                const reopen = function () {
+                  if (--left > 0) return
+                  windows.reloadingBrowser = false
+                  createWindow()
+                }
+                if (left === 0) {
+                  left = 1
+                  reopen()
+                  return
+                }
+                closing.forEach(win => {
+                  win.once('closed', reopen)
+                  win.closeAnswered = true
+                  win.close()
+                })
               }
             },
             {
@@ -685,7 +706,8 @@ function updateFileMenuItems (win = windows.getCurrent(), menu = typeof mainMenu
     if (item) item.enabled = !!enabled
   }
   set('reopenClosedTab', state.reopenClosedTab)
-  ;['sharePage', 'savePageAs', 'exportPDF', 'print'].forEach(id => set(id, state.page))
+  ;['sharePage', 'savePageAs', 'print'].forEach(id => set(id, state.page))
+  set('exportPDF', state.exportPDF)
 }
 
 // File > Open File…: files chosen, each in a tab, as a file opened from outside Mini is

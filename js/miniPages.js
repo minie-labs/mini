@@ -60,7 +60,8 @@ const historyRequests = {
     if (offset === 0 || !historyKept.length) {
       const items = (await places.getAllItems()) || []
       historyKept = items
-        .filter(i => i && /^(https?|file):/i.test(i.url || '') && i.lastVisit)
+        // visited: a bookmark brought in, never opened, is kept here too, with no visits
+        .filter(i => i && /^(https?|file):/i.test(i.url || '') && i.lastVisit && i.visitCount > 0)
         .sort((a, b) => b.lastVisit - a.lastVisit)
     }
     const words = String(query).trim().toLowerCase().split(/\s+/).filter(Boolean)

@@ -10,11 +10,12 @@ const releases = document.getElementById('releases')
 const batch = 4 // releases drawn at a time
 let pending = [] // the releases not drawn yet
 
-// the end of what's drawn: near it, the next few releases
+// the end of what's drawn: near it, the next few releases. The body is what scrolls (whatsnew.css), so it's
+// measured against the body, the margin reaching below what's shown.
 const end = document.createElement('div')
 const watcher = new IntersectionObserver(function (entries) {
   if (entries.some(e => e.isIntersecting)) drawMore()
-}, { rootMargin: '0px 0px 1200px 0px' })
+}, { root: document.body, rootMargin: '0px 0px 1200px 0px' })
 
 function draw (data) {
   releases.textContent = ''
@@ -63,7 +64,13 @@ function drawMore () {
 
     releases.appendChild(section)
   })
-  if (!pending.length) watcher.disconnect()
+  if (!pending.length) {
+    watcher.disconnect()
+  } else if (end.isConnected) {
+    // still near the end after these (a tall window): watched afresh, so it's told again
+    watcher.unobserve(end)
+    watcher.observe(end)
+  }
 }
 
 document.title = l('whatsNewTitle')

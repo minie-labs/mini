@@ -77,23 +77,22 @@ const fileMenu = {
     const r = el && el.getBoundingClientRect()
     ipc.send('shareURL', r && r.width > 0 ? { url: page.url, x: r.left, y: r.bottom + 4 } : { url: page.url })
   },
-  // the page as a PDF; a PDF that is open is saved as it is
+  // the visible page as a PDF; not on a PDF, which already is one (greyed out there: state, below)
   exportPDF: async function () {
     const page = currentPage()
-    if (!page) return
-    if (PDFViewer.isPDFViewer(page.tab.id)) {
-      PDFViewer.savePDF(page.tab.id)
-      return
-    }
+    if (!page || PDFViewer.isPDFViewer(page.tab.id)) return
     // straight into Downloads, as a download (main/viewManager.js)
     ipc.invoke('exportPageAsPDF', { id: page.tab.id, name: page.tab.title || 'Page' })
   },
   // what the menu needs to know to grey its items out (js/menuRenderer.js tells the main process)
   state: function () {
     const task = tasks.getSelected()
+    const page = !!task && currentPage()
     return {
       reopenClosedTab: !!task && (task.tabHistory.stack.length > 0 || browserUI.canReturnToLastTask()),
-      page: !!task && !!currentPage()
+      page: !!page,
+      // a PDF already is one: Export as PDF… greyed out on it
+      exportPDF: !!page && !PDFViewer.isPDFViewer(page.tab.id)
     }
   }
 }

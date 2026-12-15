@@ -111,10 +111,14 @@ function draw () {
   fetchIcons()
 }
 
-// more rows as the end comes near
-window.addEventListener('scroll', function () {
+// more rows as the end comes near. The body is what scrolls (history.css), not the window.
+function nearEnd () {
+  const page = document.body
+  return page.scrollTop + page.clientHeight > page.scrollHeight - 800
+}
+document.body.addEventListener('scroll', function () {
   fetchIcons()
-  if (!asking && rows.length < found && window.innerHeight + window.scrollY > document.body.scrollHeight - 800) {
+  if (!asking && rows.length < found && nearEnd()) {
     more()
   }
 }, { passive: true })
@@ -180,7 +184,7 @@ find.addEventListener('input', function () {
   clearTimeout(findTimer)
   findTimer = setTimeout(function () {
     rows = []
-    load().then(() => window.scrollTo(0, 0))
+    load().then(() => document.body.scrollTo(0, 0))
   }, 120)
 })
 clear.addEventListener('click', () => ask('clear'))

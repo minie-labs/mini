@@ -343,6 +343,14 @@ function miniBuildNumber () {
     return null
   }
 }
+/*
+View › Full Screen once, as Search has it: macOS puts an item of its own (fn F) in every View menu beside Mini's
+(⌃⌘F) unless told not to, before the menu is made.
+*/
+if (process.platform === 'darwin') {
+  electron.systemPreferences.setUserDefault('NSFullScreenMenuItemEverywhere', 'boolean', false)
+}
+
 function miniVersionString () {
   const build = miniBuildNumber()
   return app.getVersion() + (build ? ' (' + build + ')' : '')
@@ -828,7 +836,8 @@ and their pages are closed. Not as Mini quits, when every window closes in turn:
 next time, and a window still to close mustn't save the session without them.
 */
 ipc.on('window-tasks-closing', function (e, data) {
-  if (windows.quitting || !data || !Array.isArray(data.events)) {
+  // quitting, or the browser reloading (Developer › Reload Browser): every task kept for the next window
+  if (windows.quitting || windows.reloadingBrowser || !data || !Array.isArray(data.events)) {
     return
   }
   const source = windows.windowFromContents(e.sender)

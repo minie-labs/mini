@@ -33,6 +33,10 @@ Search's. What Mini had at its first version is listed by area under **Mini 1.0*
 - What's New is narrower, as Search's.
 - History and What's New load as you scroll.
 
+### Fixed
+- History lists only pages you've visited, and scrolls to the end.
+- View › Full Screen appears once.
+
 ## Mini 0.1.0-rc.13 (15 December 2026)
 
 ### Highlights
