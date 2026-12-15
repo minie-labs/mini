@@ -94,7 +94,6 @@ module.exports = function (platform, extraOptions) {
       '!**/*.map',
       '!**/*.md',
       '!**/._*',
-      '!**/icons/source',
       '!dist/app',
       // the bundler's cache between builds (scripts/browserifyCache.js), and the README's pictures
       '!dist/.browserify-cache.json',
@@ -130,10 +129,7 @@ module.exports = function (platform, extraOptions) {
       // read from this folder as the Windows build makes its installer and exe (scripts/buildWindows.js), not by Mini
       '!icons/windows-installer.gif',
       '!icons/icon256.ico',
-      // unused: a helper nothing loads, Readability's quick check (reader/ uses Readability.js), the filter list
-      // updater (bun run updateFilters)
-      '!ext/textColor',
-      '!ext/readability-master/Readability-readerable.js',
+      // the filter list updater (bun run updateFilters), not used by Mini
       '!ext/filterLists/updateEasylist.js',
       // of qrcode-generator, main/miniQRCode.js loads dist/qrcode.js (its UTF-8 encoding is in it) alone
       '!**/node_modules/qrcode-generator/{experiment,web-test-runner.config.mjs}',

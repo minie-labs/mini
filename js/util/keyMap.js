@@ -59,6 +59,35 @@ function userKeyMap (settings) {
   return keyMapCopy
 }
 
+// a stored combo ("shift+mod+t") as the menus write it: ⇧⌘T on a Mac, Ctrl+Shift+T elsewhere
+var keySymbols = { left: '←', right: '→', up: '↑', down: '↓', enter: '↩', esc: '⎋', tab: '⇥', backspace: '⌫', delete: '⌦', pageup: '⇞', pagedown: '⇟', space: 'Space' }
+function describeCombo (combo) {
+  var mac = navigator.platform === 'MacIntel'
+  var parts = combo.toLowerCase().split('+').map(p => p.trim()).filter(Boolean)
+  var mods = { ctrl: false, option: false, shift: false, mod: false, super: false }
+  var keys = []
+  parts.forEach(function (p) {
+    if (p === 'alt') p = 'option'
+    if (p === 'command' || p === 'cmd') p = mac ? 'mod' : 'super'
+    if (p === 'control') p = 'ctrl'
+    if (p in mods) {
+      mods[p] = true
+    } else {
+      keys.push(keySymbols[p] || (p.length === 1 ? p.toUpperCase() : p.charAt(0).toUpperCase() + p.slice(1)))
+    }
+  })
+  if (mac) {
+    // the order the menus use: ⌃ ⌥ ⇧ ⌘
+    return (mods.ctrl ? '⌃' : '') + (mods.option ? '⌥' : '') + (mods.shift ? '⇧' : '') + ((mods.mod || mods.super) ? '⌘' : '') + keys.join('')
+  }
+  var names = []
+  if (mods.mod || mods.ctrl) names.push('Ctrl')
+  if (mods.option) names.push('Alt')
+  if (mods.shift) names.push('Shift')
+  if (mods.super) names.push('Win')
+  return names.concat(keys).join('+')
+}
+
 if (typeof module !== 'undefined') {
-  module.exports = { defaultKeyMap, userKeyMap }
+  module.exports = { defaultKeyMap, userKeyMap, describeCombo }
 }
