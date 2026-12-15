@@ -117,7 +117,20 @@ if (process.platform === 'win32') {
       isInstallerRunning = true
       await registryInstaller.uninstall()
     }
-    if (require('electron-squirrel-startup')) {
+    // what electron-squirrel-startup did (archived, so kept here): the Windows installer (Squirrel) starts Mini
+    // with one of these after installing, updating or before removing it; Mini makes or removes its shortcuts
+    // with the installer's Update.exe, then quits rather than opening a window
+    const squirrelShortcut = {
+      '--squirrel-install': '--createShortcut',
+      '--squirrel-updated': '--createShortcut',
+      '--squirrel-uninstall': '--removeShortcut'
+    }[squirrelCommand]
+    if (squirrelShortcut) {
+      const updateExe = path.resolve(path.dirname(process.execPath), '..', 'Update.exe')
+      require('child_process').spawn(updateExe, [squirrelShortcut + '=' + path.basename(process.execPath)], { detached: true })
+        .on('close', () => app.quit())
+        .on('error', () => app.quit())
+    } else if (squirrelCommand === '--squirrel-obsolete') {
       app.quit()
     }
   })()
