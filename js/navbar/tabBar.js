@@ -532,9 +532,7 @@ const tabBar = {
     }
 
     container.addEventListener('pointerdown', function (e) {
-      // not from a button on the tab (close, a permission asked); the marks that only say something (private,
-      // not secure) carry it like the rest of the tab
-      if (e.button !== 0 || e.target.closest('.tab-close-button, .tab-icon:not(.tab-info-icon)')) {
+      if (e.button !== 0 || e.target.closest('.tab-close-button, .tab-icon')) {
         return
       }
       var el = e.target.closest('.tab-item')

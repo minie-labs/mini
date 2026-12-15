@@ -14,9 +14,6 @@ Search's. What Mini had at its first version is listed by area under **Mini 1.0*
 - The star (⌘D) removes the bookmark when it's filled.
 - Removing a bookmark takes its tags off too.
 
-### Fixed
-- A tab can be dragged by its not-secure or private mark.
-
 ## Mini 0.1.0-rc.14 (15 December 2026)
 
 ### Highlights
