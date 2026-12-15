@@ -793,6 +793,38 @@ ipc.on('callViewMethod', function (e, data) {
   }
 })
 
+/*
+Picture in Picture, from the page's menu (js/webviewMenu.js): the video pressed (or, in a frame inside the page, its
+frame's playing one) asked to float, as if clicked: a page's own script can only do it in answer to a click or a key,
+and a message from Mini's menu isn't one, so it was refused. Run in the frame the menu was opened on, with a user
+gesture. A second time, on the video already floating, brings it back.
+*/
+ipc.on('pictureInPicture', function (e, data) {
+  if (!windows.windowFromContents(e.sender)) return
+  const contents = viewMap[data && data.id]?.webContents
+  if (!contents || contents.isDestroyed()) return
+  const params = extensionMenus.params.get(contents)
+  let frame = null
+  try { frame = params && params.frame } catch (err) {}
+  if (!frame || frame.isDestroyed?.()) frame = contents.mainFrame
+  const atPoint = frame === contents.mainFrame && Number.isFinite(data.x) && Number.isFinite(data.y)
+  const code = '(function (x, y) {' +
+    'var videos = Array.from(document.querySelectorAll("video"));' +
+    'var v = x === null ? null : document.elementsFromPoint(x, y).find(function (el) { return el.tagName === "VIDEO" });' +
+    'if (!v) v = videos.filter(function (el) { return el.readyState > 0 }).sort(function (a, b) {' +
+    '  return (b.paused ? 0 : 1) - (a.paused ? 0 : 1) || (b.clientWidth * b.clientHeight) - (a.clientWidth * a.clientHeight) })[0];' +
+    'if (!v) return "none";' +
+    'if (document.pictureInPictureElement === v) return document.exitPictureInPicture().then(function () { return "closed" });' +
+    'v.disablePictureInPicture = false;' +
+    'return v.requestPictureInPicture().then(function () { return "open" }, function (err) { return "refused: " + err.message })' +
+    '})(' + (atPoint ? Math.round(data.x) + ', ' + Math.round(data.y) : 'null, null') + ')'
+  frame.executeJavaScript(code, true).then(function (result) {
+    if (result !== 'open' && result !== 'closed') console.warn('Picture in Picture:', result)
+  }).catch(function (err) {
+    console.warn('Picture in Picture:', err && err.message)
+  })
+})
+
 ipc.handle('getNavigationHistory', function (e, id) {
   if (!viewMap[id]?.webContents) {
     return null

@@ -8,6 +8,13 @@ gets its line when it's merged. When a version ships, the section takes its numb
 Mini is built on [Min](https://github.com/minbrowser/min); much of its design and behaviour follows
 Search's. What Mini had at its first version is listed by area under **Mini 1.0** below.
 
+## Unreleased
+
+### Fixed
+- A long list of saved logins under a field scrolls, and fits in the window (above the field when there's more room there), with Manage Passwords… kept at its foot; it ran off the bottom of the page.
+- Picture in Picture, from a video's menu, works: on a site's player and on YouTube's previews alike, and on a video in a frame inside the page. Choosing it again brings the video back.
+- Sites keep what they save for the visit (session cookies) from one run of Mini to the next, as Chrome does when it reopens your tabs: YouTube's larger player stays larger. Not when Mini starts with a new task and leaves the old tabs (Settings › Startup).
+
 ## Mini 0.1.0-rc.12 (14 December 2026)
 
 ### Highlights

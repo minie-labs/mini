@@ -38,12 +38,14 @@ const webviewMenu = {
 
     /* Picture in Picture */
 
-    if (extraData.hasVideo) {
+    // a video under the pointer: on the page, or in a frame inside it (the menu's own params say so)
+    if (extraData.hasVideo || data.mediaType === 'video') {
       menuSections.push([
         {
           label: l('pictureInPicture'),
           click: function () {
-            webviews.callAsync(tabs.getSelected(), 'send', ['enterPictureInPicture', { x: data.x, y: data.y }])
+            // the main process runs it as a click would (main/viewManager.js)
+            ipc.send('pictureInPicture', { id: tabs.getSelected(), x: data.x, y: data.y })
           }
         }
       ])

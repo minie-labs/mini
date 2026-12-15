@@ -256,13 +256,6 @@ ipc.on('getContextMenuData', function (event, data) {
   ipc.send('contextMenuData', { hasVideo })
 })
 
-ipc.on('enterPictureInPicture', function (event, data) {
-  var videos = Array.from(document.elementsFromPoint(data.x, data.y)).filter(el => el.tagName === 'VIDEO')
-  if (videos[0]) {
-    videos[0].requestPictureInPicture()
-  }
-})
-
 window.addEventListener('message', function (e) {
   if (!e.origin.startsWith('mini://')) {
     return
