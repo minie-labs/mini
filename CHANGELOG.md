@@ -10,6 +10,21 @@ Search's. What Mini had at its first version is listed by area under **Mini 1.0*
 
 ## Unreleased
 
+### Highlights
+
+- `carbon:security` **Certificate warnings**: A site whose certificate doesn't check out, or has been revoked, shows "Your connection is not private" instead of loading.
+- `carbon:warning-alt` **No more error dialogs**: A page that closes itself takes its tab with it, and nothing stops Mini with "A JavaScript error occurred".
+- `carbon:arrows-horizontal` **A steadier swipe**: Back and forward go where your fingers let go, and the ring closes exactly when they will.
+
+### New Settings
+
+- `carbon:unlocked` localAddressesSecure **Treat local addresses as secure**: On: localhost, 127.0.0.1 and ::1 over http:// show no not-secure mark.
+
+### Also New
+
+- The star removes a bookmark when it's filled, and its tags with it.
+- Tabs on top leave room after "+" to move the window.
+
 ### Added
 - A certificate that doesn't check out shows "Your connection is not private", with View Certificate and Proceed under Advanced.
 - Settings › Privacy › Advanced › Treat local addresses as secure.
