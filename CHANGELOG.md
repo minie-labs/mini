@@ -10,11 +10,6 @@ Search's. What Mini had at its first version is listed by area under **Mini 1.0*
 
 ## Unreleased
 
-### Changed
-- Settings › Tabs › Tasks has When Mini starts, moved from General, in place of "In new windows", which did nothing.
-
-## Mini 0.1.0-rc.15 (16 December 2026)
-
 ### Highlights
 
 - `carbon:security` **Certificate warnings**: A site whose certificate doesn't check out, or has been revoked, shows "Your connection is not private" instead of loading.
@@ -43,6 +38,7 @@ Search's. What Mini had at its first version is listed by area under **Mini 1.0*
 - The "Update available" pill gets a × on hover.
 - Tabs on top leave a stretch after "+" to move the window by, however many are open.
 - Appearance › At night turns dark from 20:00, not 22:00.
+- Settings › Tabs › Tasks has When Mini starts, moved from General, in place of "In new windows", which did nothing.
 
 ### Fixed
 - A tab can be dragged by its not-secure or private mark.
