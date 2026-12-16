@@ -543,7 +543,8 @@ body.tabs-top #tabs {
   display: flex;
   align-items: center;
   gap: 2px;
-  padding: 0 6px;
+  /* after "+", a stretch of title bar that always moves the window, however full the row of tabs */
+  padding: 0 32px 0 6px;
   overflow: hidden;
   -webkit-app-region: drag;
 }

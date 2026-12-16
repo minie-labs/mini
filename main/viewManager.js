@@ -6,13 +6,25 @@ var temporaryPopupViews = {} // id: view
 // rate limit on "open in app" requests
 var globalLaunchRequests = 0
 
-function createWebContentsView (preferences, contents) {
+/*
+A site may not open Mini's own pages (mini://): a navigation a page starts to one is refused. One of Mini's
+own pages may, though: Settings' "Every version's notes" link opens What's New in a tab of its own, and
+refused, that tab stayed blank until reloaded. So a mini:// page's own navigation goes ahead, and so does
+the first load of a tab one of them opened (openedByMini: its address, as asked for, since a noopener link
+says nothing of where it came from).
+*/
+function createWebContentsView (preferences, contents, openedByMini) {
   const view = new WebContentsView({ webPreferences: preferences, ...(contents ? { webContents: contents } : {}) })
+  let firstFromMini = openedByMini || null
   view.webContents.on('will-frame-navigate', function (event) {
-    if (event.url?.startsWith('mini:')) {
-      event.preventDefault()
-      console.warn('Blocked navigation to URL', event.url)
-    }
+    const fromMini = firstFromMini
+    firstFromMini = null
+    if (!event.url?.startsWith('mini:')) return
+    let byMini = false
+    try { byMini = !!event.initiator && event.initiator.url.startsWith('mini:') } catch (e) {}
+    if (byMini || (fromMini && event.isMainFrame && event.url === fromMini)) return
+    event.preventDefault()
+    console.warn('Blocked navigation to URL', event.url)
   })
   return view
 }
@@ -169,6 +181,7 @@ function createView (existingViewId, id, webPreferences, boundsString, events) {
     callback('')
   })
 
+  const openerView = view
   view.webContents.setWindowOpenHandler(function (details) {
     if (details.url && !filterPopups(details.url)) {
       return {
@@ -199,7 +212,9 @@ function createView (existingViewId, id, webPreferences, boundsString, events) {
     return {
       action: 'allow',
       createWindow: function (options) {
-        const view = createWebContentsView(getDefaultViewWebPreferences(), options.webContents)
+        const openerURL = viewAlive(openerView) ? openerView.webContents.getURL() : ''
+        const view = createWebContentsView(getDefaultViewWebPreferences(), options.webContents,
+          openerURL.startsWith('mini:') && details.url?.startsWith('mini:') ? details.url : null)
 
         var popupId = Math.random().toString()
         temporaryPopupViews[popupId] = view

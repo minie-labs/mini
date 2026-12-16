@@ -18,6 +18,7 @@ Search's. What Mini had at its first version is listed by area under **Mini 1.0*
 - Error pages take Mini's look.
 - Mini's own pages show no secure or not-secure mark.
 - The "Update available" pill gets a × on hover.
+- Tabs on top leave a stretch after "+" to move the window by, however many are open.
 
 ### Fixed
 - The DNS error page shows its explanation.
@@ -25,6 +26,7 @@ Search's. What Mini had at its first version is listed by area under **Mini 1.0*
 - A page or sign-in pop-up that closes itself takes its tab with it, instead of leaving a blank tab.
 - "A JavaScript error occurred in the main process" no longer appears: such errors go to errors.log and Mini carries on.
 - A revoked certificate is caught, as macOS sees it: revoked.badssl.com no longer loads.
+- Settings › What's New › Every version's notes opens the notes, not a blank tab.
 - A swipe back or forward is judged where the fingers lifted, not after the glide; the ring closes exactly when letting go will go.
 
 ## Mini 0.1.0-rc.14 (15 December 2026)
