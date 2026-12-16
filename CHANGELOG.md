@@ -15,12 +15,15 @@ Search's. What Mini had at its first version is listed by area under **Mini 1.0*
 - Settings › Privacy › Advanced › Treat local addresses as secure.
 
 ### Changed
+- The star (⌘D) removes the bookmark when it's filled.
+- Removing a bookmark takes its tags off too.
 - Error pages take Mini's look.
 - Mini's own pages show no secure or not-secure mark.
 - The "Update available" pill gets a × on hover.
 - Tabs on top leave a stretch after "+" to move the window by, however many are open.
 
 ### Fixed
+- A tab can be dragged by its not-secure or private mark.
 - The DNS error page shows its explanation.
 - The tabs-not-restored page says where the backup is.
 - A page or sign-in pop-up that closes itself takes its tab with it, instead of leaving a blank tab.
