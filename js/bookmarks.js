@@ -83,7 +83,7 @@ const bookmarks = {
     changed()
   },
   remove: async function (url) {
-    await places.updateItem(url, { isBookmarked: false, folder: null })
+    await places.updateItem(url, { isBookmarked: false, folder: null, tags: [] })
     changed()
   },
   rename: async function (url, title) {
@@ -97,7 +97,7 @@ const bookmarks = {
     const item = await places.getItem(url)
     if (!item) return
     await places.updateItem(newURL, { isBookmarked: true, title: item.title, folder: item.folder || null, bookmarkedAt: item.bookmarkedAt || Date.now(), tags: item.tags || [] })
-    await places.updateItem(url, { isBookmarked: false, folder: null })
+    await places.updateItem(url, { isBookmarked: false, folder: null, tags: [] })
     changed()
   },
   move: async function (url, folder) {
@@ -127,7 +127,7 @@ const bookmarks = {
   removeFolder: async function (id) {
     const gone = folderAndInside(id)
     const list = await bookmarks.all()
-    await Promise.all(list.filter(b => gone.includes(b.folder)).map(b => places.updateItem(b.url, { isBookmarked: false, folder: null })))
+    await Promise.all(list.filter(b => gone.includes(b.folder)).map(b => places.updateItem(b.url, { isBookmarked: false, folder: null, tags: [] })))
     saveFolders(folders().filter(f => !gone.includes(f.id)))
     settings.set('bookmarkFoldersClosed', (settings.get('bookmarkFoldersClosed') || []).filter(f => !gone.includes(f)))
     changed()
