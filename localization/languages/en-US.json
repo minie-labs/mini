@@ -272,7 +272,6 @@
     "ssLinkStatus": "Show link addresses",
     "ssLinkStatusSub": "A card at the lower left shows where a link goes as you point at it",
     "ssPrivateGroup": "Private browsing",
-    "ssConnectionGroup": "Connection",
     "ssLocalAddressesSecure": "Treat local addresses as secure",
     "ssLocalAddressesSecureSub": "localhost, 127.0.0.1 and ::1 over http:// get no not-secure mark",
     "ssPrivateFavicons": "Show site icons in private tabs",

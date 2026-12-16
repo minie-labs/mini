@@ -827,7 +827,7 @@ The page's back/forward history moved to webContents.navigationHistory (the meth
 itself are deprecated, and will be removed): the browser UI still asks for them by their usual names
 (webviews.callAsync(id, 'goBack')), and they're answered from there.
 */
-const navigationHistoryMethods = ['canGoBack', 'canGoForward', 'canGoToOffset', 'goBack', 'goForward', 'goToIndex', 'goToOffset', 'clearHistory', 'getActiveIndex', 'length']
+const navigationHistoryMethods = ['canGoBack', 'canGoForward', 'canGoToOffset', 'goBack', 'goForward', 'goToIndex', 'goToOffset', 'clearHistory', 'getActiveIndex', 'getAllEntries', 'length']
 
 ipc.on('callViewMethod', function (e, data) {
   var error, result

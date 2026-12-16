@@ -12,7 +12,7 @@ Search's. What Mini had at its first version is listed by area under **Mini 1.0*
 
 ### Added
 - A certificate that doesn't check out shows "Your connection is not private", with View Certificate and Proceed under Advanced.
-- Settings › Privacy › Treat local addresses as secure.
+- Settings › Privacy › Advanced › Treat local addresses as secure.
 
 ### Changed
 - Error pages take Mini's look.

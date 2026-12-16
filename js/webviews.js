@@ -10,7 +10,7 @@ var windowIsFullscreen = false
 Whether a page's connection is secure, for the not-secure mark on its tab (js/navbar/tabBar.js) and Site
 Information: https, and pages that don't come over the network. Mini's own pages (Settings, History,
 Bookmarks…) are left out altogether: null, neither. A local address over http (localhost, 127.0.0.1, ::1)
-counts as secure unless Settings › Privacy › Treat local addresses as secure is off. An https page whose
+counts as secure unless Settings › Privacy › Advanced › Treat local addresses as secure is off. An https page whose
 certificate didn't check out, gone on to all the same (main/siteCertificates.js), isn't: Chrome's
 "Not secure".
 */
@@ -674,15 +674,26 @@ webviews.bindIPC('viewSiteCertificate', function (tabId) {
   if (site) ipc.send('showSiteCertificate', site.host)
 })
 
-// Back to Safety: the page before, or, with none, the tab closed
+// Back to Safety, as Chrome's: back to the nearest page before that isn't a warning, an error, or the site
+// warned about (gone past once, its page is still in the list); with none, the tab closed
 webviews.bindIPC('leaveUnsafePage', function (tabId) {
-  if (!warnedAbout(tabId)) return
-  webviews.callAsync(tabId, 'canGoBack', function (err, canGoBack) {
-    if (!err && canGoBack) {
-      webviews.callAsync(tabId, 'goBack')
-    } else {
-      require('browserUI.js').closeTab(tabId)
-    }
+  const site = warnedAbout(tabId)
+  if (!site) return
+  const close = () => require('browserUI.js').closeTab(tabId)
+  webviews.callAsync(tabId, 'getAllEntries', function (err, entries) {
+    if (err || !Array.isArray(entries)) return close()
+    webviews.callAsync(tabId, 'getActiveIndex', function (err, active) {
+      if (err) return close()
+      for (let i = active - 1; i >= 0; i--) {
+        const url = entries[i] && entries[i].url
+        let host = null
+        try { host = new URL(url).hostname } catch (e) {}
+        if (url && !url.startsWith(webviews.internalPages.error) && host !== site.host) {
+          return webviews.callAsync(tabId, 'goToIndex', [i])
+        }
+      }
+      close()
+    })
   })
 })
 
