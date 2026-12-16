@@ -8,7 +8,7 @@ gets its line when it's merged. When a version ships, the section takes its numb
 Mini is built on [Min](https://github.com/minbrowser/min); much of its design and behaviour follows
 Search's. What Mini had at its first version is listed by area under **Mini 1.0** below.
 
-## Mini 0.1.0-rc.15 (16 December 2026)
+## Unreleased
 
 ### Highlights
 
@@ -24,6 +24,7 @@ Search's. What Mini had at its first version is listed by area under **Mini 1.0*
 
 - The star removes a bookmark when it's filled, and its tags with it.
 - Tabs on top leave room after "+" to move the window.
+- At night turns dark from 20:00.
 
 ### Added
 - A certificate that doesn't check out shows "Your connection is not private", with View Certificate and Proceed under Advanced.
@@ -36,6 +37,7 @@ Search's. What Mini had at its first version is listed by area under **Mini 1.0*
 - Mini's own pages show no secure or not-secure mark.
 - The "Update available" pill gets a × on hover.
 - Tabs on top leave a stretch after "+" to move the window by, however many are open.
+- Appearance › At night turns dark from 20:00, not 22:00.
 
 ### Fixed
 - A tab can be dragged by its not-secure or private mark.

@@ -1,6 +1,7 @@
+// Settings › Appearance › At night: dark from 20:00 until 06:00, by the Mac's clock
 function isNightTime () {
   var hours = new Date().getHours()
-  return (hours > 21 || hours < 6)
+  return (hours >= 20 || hours < 6)
 }
 
 var themeInterval = null
