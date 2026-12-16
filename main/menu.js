@@ -492,7 +492,7 @@ function buildAppMenu (options = {}) {
                 if (process.platform === 'darwin') { return 'Shift+Cmd+Alt+I' } else { return 'Ctrl+Shift+Alt+I' }
               })(),
               click: function (item, focusedWindow) {
-                if (focusedWindow) getWindowWebContents(focusedWindow).toggleDevTools()
+                if (focusedWindow) getWindowWebContents(focusedWindow)?.toggleDevTools()
               }
             },
             {

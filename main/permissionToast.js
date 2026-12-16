@@ -20,7 +20,7 @@ const permissionToast = {
   },
   place: function () {
     const { view, pageBounds, size, shown } = permissionToast
-    if (!view || !shown || !pageBounds || !size) {
+    if (!view || !shown || !pageBounds || !size || !view.webContents || view.webContents.isDestroyed()) {
       return
     }
     const width = Math.min(size.width, pageBounds.width)
@@ -33,8 +33,10 @@ const permissionToast = {
     })
   },
   show: async function (win, data) {
+    // the window closed while it was being asked for
+    if (!win || win.isDestroyed()) return
     let view = permissionToast.view
-    if (!view || view.webContents.isDestroyed()) {
+    if (!view || !view.webContents || view.webContents.isDestroyed()) {
       view = permissionToast.create()
       permissionToast.size = null
     }

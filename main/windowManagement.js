@@ -38,7 +38,7 @@ const windows = {
     return windows.openWindows.find(function (w) {
       // a window whose browser UI has already closed (it closes first: see addWindow) is no match
       const contents = getWindowWebContents(w.win)
-      return contents && !contents.isDestroyed() && contents.id === webContents.id
+      return !!webContents && !!contents && contents.id === webContents.id
     })
   },
   addWindow: function (window) {
@@ -128,7 +128,7 @@ const windows = {
     }
   },
   getCurrent: function () {
-    const lastFocused = windows.openWindows.filter(w => !w.closed).sort((a, b) => (b.state.lastFocused || 0) - (a.state.lastFocused || 0))[0]
+    const lastFocused = windows.openWindows.filter(w => !w.closed && !w.win.isDestroyed()).sort((a, b) => (b.state.lastFocused || 0) - (a.state.lastFocused || 0))[0]
     if (lastFocused) {
       return lastFocused.win
     } else {
@@ -141,9 +141,11 @@ const windows = {
     return !!current && windows.windowFromContents(contents)?.win === current
   },
   getAll: function () {
-    return windows.openWindows.filter(w => !w.closed).map(w => w.win)
+    return windows.openWindows.filter(w => !w.closed && !w.win.isDestroyed()).map(w => w.win)
   },
+  // a window gone (a message from it arriving as it closed): a state of its own, kept nowhere, rather than a throw
   getState: function (window) {
-    return windows.openWindows.find(w => w.win === window).state
+    const found = windows.openWindows.find(w => w.win === window)
+    return found ? found.state : {}
   }
 }

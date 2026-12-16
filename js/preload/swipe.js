@@ -8,7 +8,9 @@ before, and the disc slips out again. Nothing slides.
 Read here, in the page, because only the page can say whether a sideways swipe is its own: a carousel, a
 wide table, a map that pans with its own wheel handler. Chromium gives a page no word of fingers landing
 or lifting, so a gesture begins after a pause in the wheel events, and ends at the next pause or when the
-events start to die away evenly, which is the glide after the fingers have lifted.
+events start to die away evenly, which is the glide after the fingers have lifted. The glide isn't the
+fingers: once it's seen, the swipe is judged by where the fingers were when it began, so a short pull that
+glides on doesn't go, and one let go armed goes then, not when the glide has run out.
 */
 ;(function () {
   if (!process.isMainFrame) {
@@ -136,6 +138,16 @@ events start to die away evenly, which is the glide after the fingers have lifte
     send({ back: g.back, travel: travel, armed: g.armed, going: false })
   }
 
+  // where the fingers were when they lifted: before the glide, if one was seen
+  function lifted (gesture) {
+    var track = gesture.track
+    var at = gesture.liftAt != null ? gesture.liftAt : track.length - 1
+    var travel = at >= 0 ? track[at] : 0
+    var peak = 0
+    for (var i = 0; i <= at; i++) peak = Math.max(peak, track[i])
+    return { travel: travel, peak: peak, armed: travel >= ARM && travel > peak - GIVE_BACK }
+  }
+
   function end () {
     clearTimeout(endTimer)
     if (!g || g.spent) {
@@ -144,10 +156,11 @@ events start to die away evenly, which is the glide after the fingers have lifte
     }
     var gesture = g
     gesture.spent = true
-    var travel = travelOf()
-    var flicked = !gesture.afterScroll && travel >= FLICK && travel > gesture.peak - GIVE_BACK &&
+    var lift = lifted(gesture)
+    var travel = lift.travel
+    var flicked = !gesture.afterScroll && travel >= FLICK && travel > lift.peak - GIVE_BACK &&
       gesture.shownAt && gesture.lastFingerAt - gesture.shownAt <= FLICK_TIME
-    if (gesture.showing && (gesture.armed || flicked)) {
+    if (gesture.showing && (lift.armed || flicked)) {
       // the page has the last word: a handler that took the last wheel events says so once they've all run
       setTimeout(function () {
         if (gesture.refused) {
@@ -191,6 +204,9 @@ events start to die away evenly, which is the glide after the fingers have lifte
         refused: false,
         afterScroll: now - lastDown < SCROLLING_ON,
         speeds: [],
+        ratios: [],
+        track: [], // the travel after each event across
+        liftAt: null, // the event the fingers lifted at, once the glide is seen
         lastFingerAt: now
       }
     }
@@ -200,19 +216,32 @@ events start to die away evenly, which is the glide after the fingers have lifte
       return
     }
 
-    // the glide after the fingers lift: each event a steady fraction of the last, the same way
     if (g.axis === 'across') {
-      var speed = Math.abs(e.deltaX)
-      var s = g.speeds
-      var dying = s.length > 0 && speed < s[s.length - 1] * 0.99 && speed >= s[s.length - 1] * 0.6 && Math.sign(e.deltaX) === g.sign
-      g.decaying = dying ? (g.decaying || 0) + 1 : 0
-      s.push(speed)
-      g.sign = Math.sign(e.deltaX)
-      if (g.decaying >= 4 && speed < 12) {
+      // the fingers lifting, where Chromium passes it on: a wheel event that moves nothing
+      if (e.deltaX === 0 && e.deltaY === 0) {
         end()
         return
       }
+      // the glide after the fingers lift: each event a steady fraction of the last, the same way. Fingers
+      // slowing down by hand slow unevenly; the glide's fraction hardly changes from one event to the next
+      var speed = Math.abs(e.deltaX)
+      var s = g.speeds
+      var prev = s[s.length - 1]
+      var ratio = prev ? speed / prev : 0
+      var r = g.ratios
+      var dying = prev > 0 && ratio < 0.99 && ratio >= 0.5 && Math.sign(e.deltaX) === g.sign &&
+        (r.length === 0 || r[r.length - 1] === 0 || Math.abs(ratio - r[r.length - 1]) < 0.08)
+      g.decaying = dying ? (g.decaying || 0) + 1 : 0
+      s.push(speed)
+      r.push(dying ? ratio : 0)
+      g.sign = Math.sign(e.deltaX)
       if (!dying) g.lastFingerAt = now
+      if (g.decaying >= 3) {
+        // the glide: the fingers lifted at the event before it began
+        g.liftAt = g.track.length - g.decaying
+        end()
+        return
+      }
     }
 
     if (g.axis === null) {
@@ -244,12 +273,14 @@ events start to die away evenly, which is the glide after the fingers have lifte
         return
       }
     }
+    g.track.push(travelOf())
     // a page's own wheel handler that takes the event (a whiteboard, a map) says so once every handler has run
     var gesture = g
     setTimeout(function () {
       if (e.defaultPrevented && gesture === g) refuse()
     }, 0)
-    tell()
+    // what may be the glide starting holds the disc where the fingers left it
+    if (!g.decaying) tell()
     endTimer = setTimeout(end, GAP)
   }, { passive: true, capture: true })
 })()

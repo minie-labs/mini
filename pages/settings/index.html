@@ -690,6 +690,15 @@
           <div class="card">
             <!-- filled in by settings.js: block scripts, block images -->
             <div id="content-type-blocking" class="row-list"></div>
+            <!-- a local address over http:// counts as secure (js/webviews.js) -->
+            <div class="row">
+              <span class="row-icon i carbon:unlocked"></span>
+              <div class="row-text">
+                <label class="row-title" for="checkbox-local-addresses-secure" data-string="ssLocalAddressesSecure"></label>
+                <div class="row-sub" data-string="ssLocalAddressesSecureSub"></div>
+              </div>
+              <div class="row-control"><input type="checkbox" class="switch" id="checkbox-local-addresses-secure" /></div>
+            </div>
           </div>
         </details>
       </section>

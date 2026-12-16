@@ -10,6 +10,7 @@ const miniTooltip = {
     return windowOverlay(miniTooltip.views, win, 'tooltip', { request: null, shown: false })
   },
   show: async function (win, request) {
+    if (!win || win.isDestroyed() || !request) return
     const entry = miniTooltip.entry(win)
     request.id = miniTooltip.nextId++
     entry.request = request

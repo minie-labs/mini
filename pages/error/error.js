@@ -33,7 +33,7 @@ var sslError = {
 
 var dnsError = {
   name: l('dnsErrorTitle'),
-  messge: l('dnsErrorMessage')
+  message: l('dnsErrorMessage')
 }
 
 var offlineError = {
@@ -305,48 +305,119 @@ const erorDescriptions = {
   '-806': dnsError
 }
 
-// show the error message and detail
+/*
+A certificate that didn't check out, as Chrome has it: "Your connection is not private", the error's code,
+Back to Safety, and Advanced, which says what's wrong with the certificate and, unless it can't be gone
+past (revoked, or not the key pinned for the site), Proceed to the site (unsafe): main/siteCertificates.js
+lets that certificate through until Mini quits.
+*/
+const certificateErrors = ['-150'].concat(Array.from({ length: 18 }, (v, i) => String(-200 - i)))
+const certificateFatal = ['-150', '-206', '-217']
 
-var errDesc = erorDescriptions[ec]
-
-if (errDesc && errDesc.retryOnReconnect) {
-  window.addEventListener('online', function () {
-    retry()
-  })
+function certificateDetail (code) {
+  const key = {
+    '-200': 'certErrorDetailName',
+    '-201': 'certErrorDetailDate',
+    '-202': 'certErrorDetailAuthority',
+    '-206': 'certErrorDetailRevoked',
+    '-150': 'certErrorDetailPinned',
+    '-217': 'certErrorDetailPinned'
+  }[code] || 'certErrorDetailGeneric'
+  return l(key)
 }
 
-var title, subtitle
-
-if (errDesc) {
-  title = errDesc.name || ''
-  subtitle = errDesc.message || ''
-} else {
-  title = l('genericError')
-  subtitle = (errorCodes[ec] || '') + ' (' + ec + ')'
+// a string with the host in it, the host in bold, as Brave has it
+function withHost (el, text, host) {
+  const [before, after = ''] = text.split('%s')
+  const strong = document.createElement('strong')
+  strong.textContent = host
+  el.replaceChildren(document.createTextNode(before), strong, document.createTextNode(after))
 }
 
-h1.textContent = title
-h2.textContent = subtitle
-document.title = title
+if (certificateErrors.includes(ec) && url) {
+  let host = url
+  try { host = new URL(url).hostname } catch (e) {}
+  document.body.classList.add('is-certificate')
+  document.title = l('certErrorTitle')
+  h1.textContent = l('certErrorTitle')
+  withHost(h2, l('certErrorMessage'), host)
+  document.getElementById('error-code').textContent = 'NET::ERR_' + (errorCodes[ec] || ec)
 
-if (errDesc && errDesc.secondaryAction) {
+  primaryButton.textContent = l('certErrorBack')
+  primaryButton.addEventListener('click', () => window.postMessage({ message: 'leaveUnsafePage' }, '*'))
+
+  const advanced = document.getElementById('advanced')
   secondaryButton.hidden = false
-  secondaryButton.textContent = errDesc.secondaryAction.title
+  secondaryButton.textContent = l('certErrorAdvanced')
   secondaryButton.addEventListener('click', function () {
-    window.location = errDesc.secondaryAction.url
+    advanced.hidden = !advanced.hidden
+    secondaryButton.textContent = advanced.hidden ? l('certErrorAdvanced') : l('certErrorHideAdvanced')
   })
-}
+  withHost(document.getElementById('advanced-text'), certificateDetail(ec), host)
 
-// if an ssl error occured, "try again" should go to the http:// version, which might work
-
-if (erorDescriptions[ec] === sslError) {
-  url = url.replace('https://', 'http://')
-}
-
-if (url) {
-  primaryButton.addEventListener('click', function () {
-    retry()
+  // the site's certificate, in the Mac's own sheet, as Brave has it (main/siteCertificates.js)
+  const certificateLink = document.getElementById('certificate-link')
+  certificateLink.hidden = false
+  certificateLink.textContent = l('certErrorViewCertificate')
+  certificateLink.addEventListener('click', function (e) {
+    e.preventDefault()
+    window.postMessage({ message: 'viewSiteCertificate' }, '*')
   })
-}
+  if (!certificateFatal.includes(ec)) {
+    const proceed = document.getElementById('proceed-link')
+    proceed.hidden = false
+    proceed.textContent = l('certErrorProceed').replace('%s', host)
+    proceed.addEventListener('click', function (e) {
+      e.preventDefault()
+      window.postMessage({ message: 'proceedPastCertificate' }, '*')
+    })
+  }
+  // focused for Return, without the ring a keyboard user would see
+  primaryButton.focus({ focusVisible: false })
+} else {
+  // show the error message and detail
 
-primaryButton.focus()
+  var errDesc = erorDescriptions[ec]
+
+  if (errDesc && errDesc.retryOnReconnect) {
+    window.addEventListener('online', function () {
+      retry()
+    })
+  }
+
+  var title, subtitle
+
+  if (errDesc) {
+    title = errDesc.name || l('genericError')
+    subtitle = errDesc.message || ''
+  } else {
+    title = l('genericError')
+    subtitle = (errorCodes[ec] || '') + ' (' + ec + ')'
+  }
+
+  h1.textContent = title
+  h2.textContent = subtitle
+  document.title = title
+
+  if (errDesc && errDesc.secondaryAction) {
+    secondaryButton.hidden = false
+    secondaryButton.textContent = errDesc.secondaryAction.title
+    secondaryButton.addEventListener('click', function () {
+      window.location = errDesc.secondaryAction.url
+    })
+  }
+
+  // if an ssl error occured, "try again" should go to the http:// version, which might work
+
+  if (erorDescriptions[ec] === sslError) {
+    url = url.replace('https://', 'http://')
+  }
+
+  if (url) {
+    primaryButton.addEventListener('click', function () {
+      retry()
+    })
+  }
+
+  primaryButton.focus({ focusVisible: false })
+}

@@ -5,6 +5,8 @@ const { writeIfChanged } = require('./buildUtils.js')
 const outFile = path.resolve(__dirname, '../main.build.js')
 
 const modules = [
+  // first: no error the main process misses shows as a dialog (main/errorGuard.js)
+  'main/errorGuard.js',
   'dist/localization.build.js',
   'main/windowManagement.js',
   'js/util/keyMap.js',

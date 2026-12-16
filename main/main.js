@@ -23,16 +23,7 @@ const {
   ClipboardItem
 } = electron
 
-/*
-A page closing or navigating while something was being done to it (a script run in it, CSS put in by an
-extension's tabs.insertCSS, which electron-chrome-extensions doesn't wait on) rejects with "Render frame was
-disposed": nothing is wrong, the page is just gone, so it isn't reported. Every other unhandled rejection is,
-as Node would.
-*/
-process.on('unhandledRejection', function (reason) {
-  if (reason && /Render frame was disposed/.test(reason.message || String(reason))) return
-  console.error('Unhandled promise rejection:', reason)
-})
+// errors the main process misses, and unhandled rejections: main/errorGuard.js, first in the bundle
 
 crashReporter.start({
   submitURL: 'https://github.com/minie-labs/mini',
@@ -193,25 +184,25 @@ function sendIPCToWindow (window, action, data) {
     return
   }
 
-  if (window && getWindowWebContents(window).isLoadingMainFrame()) {
+  if (window && getWindowWebContents(window)?.isLoadingMainFrame()) {
     // immediately after a did-finish-load event, isLoading can still be true,
     // so wait a bit to confirm that the page is really loading
     setTimeout(function() {
-      if (getWindowWebContents(window).isLoadingMainFrame()) {
-        getWindowWebContents(window).once('did-finish-load', function () {
-          getWindowWebContents(window).send(action, data || {})
+      if (getWindowWebContents(window)?.isLoadingMainFrame()) {
+        getWindowWebContents(window)?.once('did-finish-load', function () {
+          getWindowWebContents(window)?.send(action, data || {})
         })
       } else {
-         getWindowWebContents(window).send(action, data || {})
+         getWindowWebContents(window)?.send(action, data || {})
       }
     }, 0)
   } else if (window) {
-    getWindowWebContents(window).send(action, data || {})
+    getWindowWebContents(window)?.send(action, data || {})
   } else {
     // a window opened for a page: the page in the task you were in, not a new one (js/sessionRestore.js)
     var window = createWindow(action === 'addTab' && data && data.url ? { opening: true } : {})
-    getWindowWebContents(window).once('did-finish-load', function () {
-      getWindowWebContents(window).send(action, data || {})
+    getWindowWebContents(window)?.once('did-finish-load', function () {
+      getWindowWebContents(window)?.send(action, data || {})
     })
   }
 }
@@ -459,7 +450,7 @@ function createWindowWithBounds (bounds, customArgs) {
     newWin.maximize()
 
     mainView.webContents.once('did-finish-load', function () {
-      sendIPCToWindow(newWin, 'maximize')
+      if (!newWin.isDestroyed()) sendIPCToWindow(newWin, 'maximize')
     })
   }
 
@@ -475,6 +466,8 @@ function createWindowWithBounds (bounds, customArgs) {
 
   // sometimes getContentBounds doesn't provide correct bounds until after the window has finished loading
   mainView.webContents.once('did-finish-load', function () {
+    // closed before its browser finished loading
+    if (newWin.isDestroyed()) return
     const winBounds = newWin.getContentBounds()
     mainView.setBounds({x: 0, y: 0, width: winBounds.width, height: winBounds.height})
   })
@@ -486,6 +479,7 @@ function createWindowWithBounds (bounds, customArgs) {
   newWin.on('resize', function () {
     // The result of getContentBounds doesn't update until the next tick
     setTimeout(function () {
+      if (newWin.isDestroyed()) return
       const winBounds = newWin.getContentBounds()
       mainView.setBounds({x: 0, y: 0, width: winBounds.width, height: winBounds.height})
     }, 0)
@@ -637,7 +631,7 @@ app.whenReady().then(function () {
   // launched to open something (a command line, a link): it goes in the task you were last in
   const newWin = createWindow({ opening: commandLineItems(process.argv).length > 0 || !!global.URLToOpen })
 
-  getWindowWebContents(newWin).once('did-finish-load', function () {
+  getWindowWebContents(newWin)?.once('did-finish-load', function () {
     // if a URL was passed as a command line argument (probably because Mini is set as the default browser on Linux), open it.
     handleCommandLineArguments(process.argv, process.cwd(), newWin)
     // started from a terminal (`mini <url>`), away from it: macOS doesn't put Mini in front by itself
@@ -694,7 +688,7 @@ app.on('second-instance', function (e, argv, workingDir, additionalData) {
   } else if (appIsReady) {
     // every window closed (Mini still running, on macOS): one opened for them
     const win = createWindow({ opening: commandLineItems(argv, workingDir).length > 0 })
-    getWindowWebContents(win).once('did-finish-load', () => {
+    getWindowWebContents(win)?.once('did-finish-load', () => {
       handleCommandLineArguments(argv, workingDir, win)
       bringForward(win)
     })
@@ -750,7 +744,7 @@ ipc.handle('windowAtPoint', function (e, at) {
 ipc.on('showTabInWindow', function (e, data) {
   const target = data && windows.openWindows.find(w => w.id === data.windowId && !w.closed)
   if (!target || target.win.isDestroyed()) return
-  getWindowWebContents(target.win).send('showTab', data.tabId)
+  getWindowWebContents(target.win)?.send('showTab', data.tabId)
   target.win.focus()
 })
 
@@ -792,8 +786,8 @@ ipc.on('tab-state-change', function(e, events) {
     return
   }
   windows.getAll().forEach(function(window) {
-    if (getWindowWebContents(window).id !== e.sender.id) {
-      getWindowWebContents(window).send('tab-state-change-receive', {
+    if (getWindowWebContents(window)?.id !== e.sender.id) {
+      getWindowWebContents(window)?.send('tab-state-change-receive', {
         sourceWindowId,
         events
       })
@@ -817,13 +811,13 @@ ipc.on('window-tasks-closing', function (e, data) {
     return
   }
   const sourceWindowId = source.id
-  const others = windows.getAll().filter(w => getWindowWebContents(w) && getWindowWebContents(w).id !== e.sender.id)
+  const others = windows.getAll().filter(w => getWindowWebContents(w) && getWindowWebContents(w)?.id !== e.sender.id)
   if (others.length === 0) {
     // the last window: nothing to tell, and its tasks stay for when a window opens again
     return
   }
   others.forEach(function (window) {
-    getWindowWebContents(window).send('tab-state-change-receive', { sourceWindowId, events: data.events })
+    getWindowWebContents(window)?.send('tab-state-change-receive', { sourceWindowId, events: data.events })
   })
   ;(data.tabIds || []).forEach(id => destroyView(id))
 })
@@ -852,7 +846,7 @@ ipc.on('request-tab-state', function (e) {
     clearTimeout(timeout)
     e.returnValue = data
   })
-  getWindowWebContents(otherWindow).send('read-tab-state', requestId)
+  getWindowWebContents(otherWindow)?.send('read-tab-state', requestId)
 })
 
 ipc.on('return-tab-state', function (e, data, requestId) {
@@ -889,22 +883,31 @@ app.whenReady().then(function () {
 })
 
 ipc.on('places-connect', function (e) {
+  // the history and bookmarks worker gone (as Mini quits): nothing to connect to
+  if (!placesWindow || placesWindow.isDestroyed()) return
   if (placesWindowReady) {
     placesWindow.webContents.postMessage('places-connect', null, e.ports)
   } else {
     placesWindow.webContents.once('did-finish-load', () => {
-      placesWindow.webContents.postMessage('places-connect', null, e.ports)
+      if (!placesWindow.isDestroyed()) placesWindow.webContents.postMessage('places-connect', null, e.ports)
     })
   }
 })
 
 // the browser UI's view, wherever it is in the window's stack of views
+/*
+A window's browser UI, and its page. Null for a window gone, or whose UI has closed: it closes first
+(main/windowManagement.js addWindow), and a message for it in that moment threw ("Object has been destroyed",
+"Cannot read properties of undefined") in the main process. Callers go on with ?.
+*/
 function getWindowUIView (win) {
-  return win.minUIView || win.getContentView().children[0]
+  if (!win || win.isDestroyed()) return null
+  return win.minUIView || win.getContentView().children[0] || null
 }
 
 function getWindowWebContents (win) {
-  return getWindowUIView(win).webContents
+  const contents = getWindowUIView(win)?.webContents
+  return contents && !contents.isDestroyed() ? contents : null
 }
 
 /* translate service */
@@ -929,7 +932,7 @@ app.whenReady().then(function () {
     // translateWindow.webContents.openDevTools({mode: 'detach'})
 
     translateWindow.webContents.once('did-finish-load', function() {
-      translateWindow.webContents.postMessage('page-translation-session-create', null, e.ports)
+      if (!translateWindow.isDestroyed()) translateWindow.webContents.postMessage('page-translation-session-create', null, e.ports)
     })
   })
 })

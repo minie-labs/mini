@@ -27,7 +27,7 @@ function overlayView (page) {
 // one such view for each window, kept in views (win -> entry), made when first wanted and gone with the window
 function windowOverlay (views, win, page, extra) {
   let entry = views.get(win)
-  if (entry && !entry.view.webContents.isDestroyed()) {
+  if (entry && entry.view.webContents && !entry.view.webContents.isDestroyed()) {
     return entry
   }
   entry = Object.assign(overlayView(page), extra)

@@ -66,13 +66,23 @@ ipc.handle('toggleFullScreen', function (e) {
   }
 })
 
+// the window that asked, or none: one that closed as it asked doesn't throw (main/windowManagement.js)
+function senderWindow (e) {
+  const win = windows.windowFromContents(e.sender)?.win
+  return win && !win.isDestroyed() ? win : null
+}
+
 ipc.handle('showOpenDialog', async function (e, options) {
-  const result = await dialog.showOpenDialog(windows.windowFromContents(e.sender).win, options)
+  const win = senderWindow(e)
+  if (!win) return []
+  const result = await dialog.showOpenDialog(win, options)
   return result.filePaths
 })
 
 ipc.handle('showSaveDialog', async function (e, options) {
-  const result = await dialog.showSaveDialog(windows.windowFromContents(e.sender).win, options)
+  const win = senderWindow(e)
+  if (!win) return undefined
+  const result = await dialog.showSaveDialog(win, options)
   return result.filePath
 })
 
@@ -142,29 +152,35 @@ ipc.handle('clearStorageData', function () {
 /* window actions */
 
 ipc.handle('minimize', function (e) {
-  windows.windowFromContents(e.sender).win.minimize()
+  const win = senderWindow(e)
+  if (!win) return
+  win.minimize()
   // workaround: the window doesn't always emit this event itself, so tell the UI directly
   e.sender.send('minimize')
 })
 
 ipc.handle('maximize', function (e) {
-  windows.windowFromContents(e.sender).win.maximize()
+  const win = senderWindow(e)
+  if (!win) return
+  win.maximize()
   // workaround: the window doesn't always emit this event itself, so tell the UI directly
   e.sender.send('maximize')
 })
 
 ipc.handle('unmaximize', function (e) {
-  windows.windowFromContents(e.sender).win.unmaximize()
+  const win = senderWindow(e)
+  if (!win) return
+  win.unmaximize()
   // workaround: the window doesn't always emit this event itself, so tell the UI directly
   e.sender.send('unmaximize')
 })
 
 ipc.handle('close', function (e) {
-  windows.windowFromContents(e.sender).win.close()
+  senderWindow(e)?.close()
 })
 
 ipc.handle('setFullScreen', function (e, fullScreen) {
-  windows.windowFromContents(e.sender).win.setFullScreen(!!fullScreen)
+  senderWindow(e)?.setFullScreen(!!fullScreen)
 })
 
 // a downloaded file's icon, as Finder shows it, for the downloads popover (js/downloadManager.js)

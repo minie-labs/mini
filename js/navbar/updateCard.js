@@ -3,7 +3,7 @@
 waits, a small card at the foot of the sidebar, just above its buttons, with Restart; with the tabs across
 the top, a pill at the far end of the tabs, which restarts when clicked; in the icons-only column, its
 icon. With installing on its own off, it says "Update available" and Install, and once that's fetched,
-"Update ready". Its × (or right-click › Hide) puts it away until the next version; Settings › About ›
+"Update ready". Its × on the card or the pill (or right-click › Hide) puts it away until the next version; Settings › About ›
 Show when an update is ready keeps it out of the window altogether.
 */
 
@@ -62,6 +62,7 @@ function build () {
     const now = look()
     if (now && now.act) now.act()
   })
+  card.querySelector('.update-card-close').title = l('updateHideTip')
   card.querySelector('.update-card-close').addEventListener('click', () => ask('hide'))
   card.addEventListener('contextmenu', function (e) {
     e.preventDefault()

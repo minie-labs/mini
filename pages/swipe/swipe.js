@@ -22,11 +22,14 @@ ipcRenderer.on('swipePull', function (e, pull) {
   const reach = 150 * (1 - Math.exp(-pull.travel / 110))
   const grown = Math.min(1, pull.travel / 110)
   const scale = pull.going ? 1.08 : 0.86 + 0.14 * grown
+  // the ring closes exactly where letting go would go (70 points, js/preload/swipe.js's ARM), and opens
+  // a little when drawn back from there: Search's Mac tap says so; here the ring has to
+  const wound = pull.armed || pull.going ? 1 : Math.min(0.92, pull.travel / 70)
   const offset = (pull.back ? 1 : -1) * (10 + reach * 0.2 + (pull.going ? 12 : 0))
   disc.style.translate = offset + 'px 0'
   disc.style.transform = 'scale(' + scale + ')'
-  ring.style.strokeDasharray = (grown * 100) + ' 100'
-  arrow.style.opacity = 0.4 + 0.6 * grown
+  ring.style.strokeDasharray = (wound * 100) + ' 100'
+  arrow.style.opacity = 0.4 + 0.6 * wound
   disc.classList.add('shown')
   disc.classList.toggle('going', !!pull.going)
 })

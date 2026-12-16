@@ -67,7 +67,7 @@ const miniSwipe = {
 
     if (pull.going) {
       miniSwipe.hide(win, entry, 260)
-      getWindowWebContents(win).send('swipeNavigate', { tabId, back: !!pull.back })
+      getWindowWebContents(win)?.send('swipeNavigate', { tabId, back: !!pull.back })
     }
   }
 }

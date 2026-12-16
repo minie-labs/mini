@@ -86,7 +86,7 @@ const miniLinkStatus = {
     if (!entry) return
     entry.request = null
     if (!entry.shown) return
-    entry.view.webContents.send('linkStatusHide')
+    if (!entry.view.webContents.isDestroyed()) entry.view.webContents.send('linkStatusHide')
     clearTimeout(entry.hideTimer)
     // once it's faded (pages/linkStatus/linkStatus.css), unless it's wanted again by then
     entry.hideTimer = setTimeout(function () {

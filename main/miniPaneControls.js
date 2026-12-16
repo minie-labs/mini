@@ -50,6 +50,8 @@ const miniPaneControls = {
   },
   // shown, placed, or put away, from what's on screen now
   refresh: async function (win) {
+    // a window gone (a timer of its own running out after it closed): nothing over it to refresh
+    if (!win || win.isDestroyed()) return
     // the site names on the other pages follow the same changes (main/miniPaneLabels.js)
     miniPaneLabels.refresh(win)
     // and the questions a page has asked, over that page (main/miniPaneQuestions.js)
@@ -116,7 +118,7 @@ ipc.on('paneControlsHover', function (e, on) {
 ipc.on('paneControlsAction', function (e, data) {
   const win = windows.getAll().find(w => miniPaneControls.views.get(w)?.view.webContents === e.sender)
   if (!win || !data || typeof data.id !== 'string' || !['left', 'right', 'remove', 'close'].includes(data.action)) return
-  getWindowWebContents(win).send('paneControl', { id: data.id, action: data.action })
+  getWindowWebContents(win)?.send('paneControl', { id: data.id, action: data.action })
 })
 
 settings.listen('splitControls', function () {

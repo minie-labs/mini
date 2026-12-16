@@ -1,0 +1,210 @@
+/*
+The error page and the certificate warning (index.html, error.js), in Mini's look: the tokens of
+css/base.css, History's title, Settings' pill buttons and filled cards.
+*/
+html,
+body {
+  height: 100%;
+  background: var(--ground);
+  color: var(--ink);
+}
+body {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow-y: auto;
+  -webkit-user-select: text;
+  user-select: text;
+}
+/* each part's own size below (css/base.css gives every element 16px) */
+:where(.error-page) * {
+  font-size: inherit;
+}
+.error-page {
+  width: min(480px, 100% - 64px);
+  padding: 48px 0;
+  font-size: 14px;
+  animation: error-in 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes error-in {
+  from { opacity: 0; transform: translateY(6px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .error-page {
+    animation: none;
+  }
+}
+
+/* a soft round tile with the mark: grey for a page that didn't load, red for a certificate */
+.error-badge {
+  width: 48px;
+  height: 48px;
+  margin-bottom: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 15px;
+  corner-shape: superellipse(1.4);
+  background: var(--card);
+  color: var(--muted);
+}
+.error-badge svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.error-badge .badge-shield,
+.is-certificate .error-badge .badge-warning {
+  display: none;
+}
+.is-certificate .error-badge .badge-shield {
+  display: block;
+}
+.is-certificate .error-badge {
+  background: color-mix(in srgb, #e5484d 12%, transparent);
+  color: #e5484d;
+}
+
+h1 {
+  margin: 0 0 10px;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+  text-align: left;
+  opacity: 1;
+}
+h2 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.55;
+  color: var(--muted);
+  text-align: left;
+  opacity: 1;
+}
+/* css/base.css pulls an h2 up under its h1 */
+.error-page h1 + h2 {
+  margin-top: 0;
+}
+h2:empty {
+  display: none;
+}
+/* the error's code, as Chrome gives it: a small chip */
+.error-code {
+  display: inline-block;
+  margin: 0 0 10px !important;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: var(--card);
+  color: var(--muted);
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 11px;
+  letter-spacing: 0.01em;
+}
+.advanced .error-code {
+  background: var(--ground);
+}
+h2 strong,
+.advanced strong {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+/* the pills, as Brave lays them out: the other way (Advanced) outlined on the left, the way to go filled in ink
+   on the right */
+.error-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 24px;
+}
+.error-actions button {
+  -webkit-appearance: none;
+  height: 30px;
+  padding: 0 14px;
+  border-radius: 15px;
+  border: 1px solid var(--hairline);
+  background: var(--ground);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.03);
+  cursor: default;
+  transition: background-color 0.15s, transform 0.1s, opacity 0.15s;
+}
+.error-actions button:hover {
+  background: var(--hover);
+}
+.error-actions button:active {
+  transform: scale(0.97);
+}
+.error-actions .primary-button {
+  order: 1;
+  margin-left: auto;
+  border-color: transparent;
+  background: var(--ink);
+  color: var(--ground);
+}
+.error-actions .primary-button:hover {
+  background: var(--ink);
+  opacity: 0.88;
+}
+.error-actions button[hidden] {
+  display: none;
+}
+
+/* Advanced: under the buttons, a filled card */
+.advanced {
+  margin-top: 20px;
+  padding: 16px 18px;
+  border-radius: 15px;
+  corner-shape: superellipse(1.4);
+  background: var(--card);
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--muted);
+  animation: error-in 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.advanced[hidden] {
+  display: none;
+}
+.advanced p {
+  margin: 0;
+}
+.advanced .proceed-link {
+  display: inline-block;
+  margin-top: 12px;
+}
+.advanced a {
+  color: var(--ink);
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+  text-underline-offset: 3px;
+  cursor: default;
+}
+.advanced a[hidden] {
+  display: none;
+}
+.advanced a:hover {
+  text-decoration-color: currentColor;
+}
+/* the way past the warning: red, as Settings' Reset… */
+.advanced .proceed-link {
+  color: #e5484d;
+}
+
+/* the saved tabs not restored (pages/sessionRestoreError): where the copy is, and where to tell us */
+.advanced .link-info {
+  margin-top: 10px;
+}
+.advanced strong {
+  word-break: break-all;
+}

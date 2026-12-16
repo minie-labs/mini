@@ -282,6 +282,12 @@ window.addEventListener('message', function (e) {
     ipc.send('showUserscriptDirectory')
   }
 
+  // the certificate warning (pages/error): Back to Safety, View Certificate, Proceed to the site (unsafe); the browser checks
+  // it's the warning page asking (js/webviews.js)
+  if (['leaveUnsafePage', 'proceedPastCertificate', 'viewSiteCertificate'].includes(e.data?.message)) {
+    ipc.send(e.data.message)
+  }
+
   if (e.data?.message === 'downloadFile') {
     ipc.send('downloadFile', e.data.url)
   }

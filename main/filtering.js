@@ -121,8 +121,13 @@ const customFilters = {
     return text
   },
   ensure: function () {
-    if (!fs.existsSync(customFilters.path)) {
-      fs.writeFileSync(customFilters.path, customFilters.template)
+    // a folder that can't be written to (full disk, permissions): left without the file
+    try {
+      if (!fs.existsSync(customFilters.path)) {
+        fs.writeFileSync(customFilters.path, customFilters.template)
+      }
+    } catch (e) {
+      console.warn('custom filters file not made', e)
     }
   },
   // the folder, not the file: editors save by putting a new file in its place

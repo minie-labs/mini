@@ -104,7 +104,7 @@ const miniUpdater = {
   broadcast: function () {
     const info = miniUpdater.info()
     for (const win of windows.getAll()) {
-      try { getWindowWebContents(win).send('updateState', info) } catch (e) {}
+      try { getWindowWebContents(win)?.send('updateState', info) } catch (e) {}
     }
     for (const contents of webContents.getAllWebContents()) {
       if (!contents.isDestroyed() && contents.getURL().startsWith('mini://app/pages/settings/')) {
