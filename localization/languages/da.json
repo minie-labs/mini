@@ -130,8 +130,6 @@
     "settingsStartupCreateTask": "Genåbn tidligere faner",
     "settingsStartupNewTaskandBackground": "Flyt tidligere faner til en baggrundsopgave",
     "settingsStartupNewTaskOnly": "Åbn en ny tom Opgave",
-    "settingsNewWindowCreateTask": null, //missing translation
-    "settingsNewWindowPickTask": null, //missing translation
     "customSearchEngineDescription": "Erstat søgeordet med %s",
     "settingsNoProxy": "Ingen Proxy",
     "settingsManualProxy": "Manuel konfiguration",

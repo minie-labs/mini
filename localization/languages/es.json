@@ -130,8 +130,6 @@
     "settingsStartupCreateTask": "Restaurar pestañas anteriores", 
     "settingsStartupNewTaskandBackground": "Mover pestañas anteriores a tarea en segundo plano", 
     "settingsStartupNewTaskOnly": "Abrir nueva pestaña", 
-    "settingsNewWindowCreateTask": null, //missing translation
-    "settingsNewWindowPickTask": null, //missing translation
     "customSearchEngineDescription": "Reemplazar el término de búsqueda por %s",
     "settingsNoProxy": "Sin proxy", //or "Ningún proxy"
     "settingsManualProxy": "Configuración manual",

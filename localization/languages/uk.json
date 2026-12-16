@@ -131,8 +131,6 @@
     "settingsStartupCreateTask": "Відкрити попередні вкладки",
     "settingsStartupNewTaskandBackground": "Перемістити попередні вкладки до фонового завдання",
     "settingsStartupNewTaskOnly": "Відкрити нове порожнє завдання",
-    "settingsNewWindowCreateTask": "Створити нове завдання",
-    "settingsNewWindowPickTask": "Показати список завдань",
     "customSearchEngineDescription": "Замініть пошуковий запит на %s",
     "settingsNoProxy": "Без проксі",
     "settingsManualProxy": "Ручна конфігурація",

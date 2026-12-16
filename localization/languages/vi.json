@@ -127,8 +127,6 @@
     "settingsStartupCreateTask": null, //missing translation
     "settingsStartupNewTaskandBackground": null, //missing translation
     "settingsStartupNewTaskOnly": null, //missing translation
-    "settingsNewWindowCreateTask": null, //missing translation
-    "settingsNewWindowPickTask": null, //missing translation
         "customSearchEngineDescription": "Thay thế thuật ngữ tìm kiếm bằng with %s",
         "settingsNoProxy": "No Proxy",
         "settingsManualProxy": "Cấu hình thủ công",

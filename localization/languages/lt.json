@@ -130,8 +130,6 @@
     "settingsStartupCreateTask": null, //missing translation
     "settingsStartupNewTaskandBackground": null, //missing translation
     "settingsStartupNewTaskOnly": null, //missing translation
-    "settingsNewWindowCreateTask": null, //missing translation
-    "settingsNewWindowPickTask": null, //missing translation
     "customSearchEngineDescription": "Pakeiskite paieškos žodį į %s",
     "settingsNoProxy": null, //missing translation
     "settingsManualProxy": null, //missing translation

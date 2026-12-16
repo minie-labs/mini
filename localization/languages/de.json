@@ -130,8 +130,6 @@
     "settingsStartupCreateTask": "Vorherige Tabs erneut öffnen", 
     "settingsStartupNewTaskandBackground": "Vorherige Tabs zu einer Hintergrundaufgabe verschieben",
     "settingsStartupNewTaskOnly": "Neue leere Aufgabe öffnen", 
-    "settingsNewWindowCreateTask": "Neue Aufgabe erstellen",
-    "settingsNewWindowPickTask": "Aufgabenliste anzeigen",
     "customSearchEngineDescription": "Ersetze den Suchbegriff mit %s",
     "settingsNoProxy": "Kein Proxy",
     "settingsManualProxy": "Manuelle Konfiguration",

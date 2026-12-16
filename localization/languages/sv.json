@@ -130,8 +130,6 @@
     "settingsStartupCreateTask": "Återöppna föregående flikar",
     "settingsStartupNewTaskandBackground": "Flytta föregående flikar till en bakgrundsuppgift",
     "settingsStartupNewTaskOnly": "Öppna en ny tom uppgift",
-    "settingsNewWindowCreateTask": "Skapa en ny uppgift",
-    "settingsNewWindowPickTask": "Visa uppgiftslista",
     "customSearchEngineDescription": "Ersätt sökordet med %s",
     "settingsNoProxy": "Ingen proxy",
     "settingsManualProxy": "Manuell konfiguration",

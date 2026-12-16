@@ -130,8 +130,6 @@
     "settingsStartupCreateTask": "Önceki sekmeleri yeniden aç",
     "settingsStartupNewTaskandBackground": "Önceki sekmeleri arka plan görevine taşı",
     "settingsStartupNewTaskOnly": "Yeni bir boş görev aç",
-    "settingsNewWindowCreateTask": "Yeni görev oluştur",
-    "settingsNewWindowPickTask": "Görev listesini göster",
     "customSearchEngineDescription": "Arama terimini %s ile değiştir",
     "settingsNoProxy": "Vekil Sunucu Yok",
     "settingsManualProxy": "Elle Vekil Sunucu",

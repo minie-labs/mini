@@ -130,8 +130,6 @@
     "settingsStartupCreateTask": null, //missing translation
     "settingsStartupNewTaskandBackground": null, //missing translation
     "settingsStartupNewTaskOnly": null, //missing translation
-    "settingsNewWindowCreateTask": null, //missing translation
-    "settingsNewWindowPickTask": null, //missing translation
     "customSearchEngineDescription": "Sostituisci il termine di ricerca con %s",
     "settingsNoProxy": "Nessun proxy",
     "settingsManualProxy": "Configurazione manuale",

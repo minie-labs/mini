@@ -130,8 +130,6 @@
     "settingsStartupCreateTask": "종료한 세션에서 계속하기",
     "settingsStartupNewTaskandBackground": "마지막 세션을 그룹으로 보관",
     "settingsStartupNewTaskOnly": "세션을 새롭게 시작",
-    "settingsNewWindowCreateTask": "새 그룹",
-    "settingsNewWindowPickTask": "그룹 목록",
     "customSearchEngineDescription": "검색어는 '%s' 문구의 뒤에 위치합니다.",
     "settingsNoProxy": "사용하지 않음",
     "settingsManualProxy": "수동 설정",

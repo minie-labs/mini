@@ -130,8 +130,6 @@
     "settingsStartupCreateTask": "Otwieraj ostatnie karty",
     "settingsStartupNewTaskandBackground": "Przenoś poprzednie karty na drugi plan",
     "settingsStartupNewTaskOnly": "Otwieraj nową, pustą kartę",
-    "settingsNewWindowCreateTask": "Utwórz nowe zadanie",
-    "settingsNewWindowPickTask": "Pokaż listę zadań",
     "customSearchEngineDescription": "Zamień wyszukiwane hasło na %s",
     "settingsNoProxy": "Brak serwera proxy",
     "settingsManualProxy": "Konfiguracja ręczna",

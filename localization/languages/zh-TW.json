@@ -130,8 +130,6 @@
     "settingsStartupCreateTask": "重新開啟先前的標籤頁",
     "settingsStartupNewTaskandBackground": "將先前的標籤頁移至背景任務",
     "settingsStartupNewTaskOnly": "開啟一個新的空白任務",
-    "settingsNewWindowCreateTask": "建立新任務",
-    "settingsNewWindowPickTask": "顯示任務列表",
     "customSearchEngineDescription": "將搜尋字串以 %s 取代",
     "settingsNoProxy": "無",
     "settingsManualProxy": "手動設定",
