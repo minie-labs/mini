@@ -90,9 +90,19 @@ function loadHistoryInMemory () {
   historyInMemoryCache = []
   tagIndex.reset()
 
+  // tags belong to bookmarks: a page that isn't one (any more) loses those left on it from before,
+  // when removing a bookmark kept them (js/bookmarks.js, remove)
+  const untag = []
   db.places.orderBy('visitCount').reverse().each(function (item) {
+    if (!item.isBookmarked && item.tags && item.tags.length) {
+      item.tags = []
+      untag.push(item.url)
+    }
     addToHistoryCache(item)
   }).then(function () {
+    if (untag.length) {
+      db.places.where('url').anyOf(untag).modify({ tags: [] }).catch(err => console.warn('tags left on pages not cleared', err))
+    }
     // if we have enough matches during the search, we exit. In order for this to work, frequently visited sites have to come first in the cache.
     historyInMemoryCache.sort(function (a, b) {
       return calculateHistoryScore(b) - calculateHistoryScore(a)
