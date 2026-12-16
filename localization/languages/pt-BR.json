@@ -130,8 +130,6 @@
     "settingsStartupCreateTask": "Reabrir abas anteriores",
     "settingsStartupNewTaskandBackground": "Mover abas anteriores para uma tarefa em segundo plano",
     "settingsStartupNewTaskOnly": "Iniciar uma nova tarefa",
-    "settingsNewWindowCreateTask": "Criar uma nova tarefa",
-    "settingsNewWindowPickTask": "Exibir tarefas",
     "customSearchEngineDescription": "Substituir o serviço de pesquisa por %s",
     "settingsNoProxy": "Não usar Proxy",
     "settingsManualProxy": "Configuração Manual",

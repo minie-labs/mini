@@ -130,8 +130,6 @@
     "settingsStartupCreateTask": "Ré-ouverture des onglets précédents", 
     "settingsStartupNewTaskandBackground": "Déplacer les onglets précédents en arrière plan", 
     "settingsStartupNewTaskOnly": "Ouvrir une nouvelle tâche", 
-    "settingsNewWindowCreateTask": "Créer une nouvelle tâche",
-    "settingsNewWindowPickTask": "Afficher la liste des tâches",
     "customSearchEngineDescription": "Remplacer la recherche par %s",
     "settingsNoProxy": "Pas de proxy",
     "settingsManualProxy": "Configuration manuelle",

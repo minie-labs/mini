@@ -130,8 +130,6 @@
     "settingsStartupCreateTask": "Reabrir sessão anterior",
     "settingsStartupNewTaskandBackground": "Mover separadores anteriores para tarefa secundária",
     "settingsStartupNewTaskOnly": "Abrir uma nova tarefa",
-    "settingsNewWindowCreateTask": "Criar nova tarefa",
-    "settingsNewWindowPickTask": "Mostrar lista de tarefas",
     "customSearchEngineDescription": "Substituir termo de pesquisa por %s",
     "settingsNoProxy": "Sem proxy",
     "settingsManualProxy": "Configuração manual",

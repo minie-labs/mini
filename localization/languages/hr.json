@@ -130,8 +130,6 @@
     "settingsStartupCreateTask": "Ponovno otvori prethodne kartice", 
     "settingsStartupNewTaskandBackground": "Premjesti prethodne kartice u pozadinski zadatak", 
     "settingsStartupNewTaskOnly": "Otvori novi prazni zadatak", 
-    "settingsNewWindowCreateTask": "Stvori novi zadatak",
-    "settingsNewWindowPickTask": "Prikaži popis zadataka",
     "customSearchEngineDescription": "Zamijenite pojam za pretraživanje sa %s",
     "settingsNoProxy": "Bez proxyja",
     "settingsManualProxy": "Ručna konfiguracija",

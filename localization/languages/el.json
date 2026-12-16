@@ -130,8 +130,6 @@
     "settingsStartupCreateTask": null, //missing translation
     "settingsStartupNewTaskandBackground": null, //missing translation
     "settingsStartupNewTaskOnly": null, //missing translation
-    "settingsNewWindowCreateTask": null, //missing translation
-    "settingsNewWindowPickTask": null, //missing translation
       "customSearchEngineDescription": "Αντικατάσταση του όρου αναζήτησης με %s",
       "settingsNoProxy": "Όχι Proxy",
       "settingsManualProxy": "Χεριοκίνητη ρύθμιση",

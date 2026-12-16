@@ -130,8 +130,6 @@
     "settingsStartupCreateTask": "Отвори претходне tab-ове",
     "settingsStartupNewTaskandBackground": "Помери претходне tab-ове у позадински задатак",
     "settingsStartupNewTaskOnly": "Отвори нови празак задатак",
-    "settingsNewWindowCreateTask": "Креирај нови задатак",
-    "settingsNewWindowPickTask": "Прикажи листу задатака",
     "customSearchEngineDescription": "Замени термин за претрагу са %s",
     "settingsNoProxy": "Без proxy-ја",
     "settingsManualProxy": "Мануелна конфигурација",

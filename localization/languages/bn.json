@@ -130,8 +130,6 @@
     "settingsStartupCreateTask": null, //missing translation
     "settingsStartupNewTaskandBackground": null, //missing translation
     "settingsStartupNewTaskOnly": null, //missing translation
-    "settingsNewWindowCreateTask": null, //missing translation
-    "settingsNewWindowPickTask": null, //missing translation
     "customSearchEngineDescription": "অনুসন্ধানটি%s এর সাথে প্রতিস্থাপন করুন",
     "settingsNoProxy": "প্রক্সি না",
     "settingsManualProxy": "ম্যানুয়াল কনফিগারেশন",

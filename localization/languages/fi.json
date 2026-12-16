@@ -130,8 +130,6 @@
     "settingsStartupCreateTask": "Avaa uudelleen edelliset välilehdet",
     "settingsStartupNewTaskandBackground": "Siirrä edelliset välilehdet tehtävään taustalle",
     "settingsStartupNewTaskOnly": "Avaa tyhjä tehtävä",
-    "settingsNewWindowCreateTask": "Luo uusi tehtävä",
-    "settingsNewWindowPickTask": "Näytä tehtävälista",
     "customSearchEngineDescription": "Korvaa hakusana merkillä %s",
     "settingsNoProxy": "Ei välityspalvelinta",
     "settingsManualProxy": "Säädä käsin",

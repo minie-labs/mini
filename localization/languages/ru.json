@@ -130,8 +130,6 @@
     "settingsStartupCreateTask": "Открыть предыдущие вкладки",
     "settingsStartupNewTaskandBackground": "Переместить предыдущие вкладки в фоновую задачу",
     "settingsStartupNewTaskOnly": "Открыть новую пустую задачу",
-    "settingsNewWindowCreateTask": "Создать новую задачу",
-    "settingsNewWindowPickTask": "Показать список задач",
     "customSearchEngineDescription": "Заменить поисковый термин на %s",
     "settingsNoProxy": "Без прокси",
     "settingsManualProxy": "Ручная настройка",

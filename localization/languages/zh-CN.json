@@ -130,8 +130,6 @@
     "settingsStartupCreateTask": "重新打开以前的标签页",
     "settingsStartupNewTaskandBackground": "将以前的标签页移动到后台任务",
     "settingsStartupNewTaskOnly": "打开新空白标签页",
-    "settingsNewWindowCreateTask": "创建新任务",
-    "settingsNewWindowPickTask": "展示任务列表",
     "customSearchEngineDescription": "将搜索字符串以 %s 代替",
     "settingsNoProxy": "不使用代理",
     "settingsManualProxy": "手动设置代理",

@@ -65,26 +65,6 @@
         </div>
 
         <div class="group">
-          <div class="group-title"><span class="i carbon:power"></span><span data-string="ssStartupGroup"></span></div>
-          <div class="card">
-            <div class="row">
-              <span class="row-icon i carbon:restart"></span>
-              <div class="row-text">
-                <label class="row-title" for="startup-options" data-string="ssStartup"></label>
-                <div class="row-sub" data-string="ssStartupSub"></div>
-              </div>
-              <div class="row-control">
-                <select id="startup-options" name="startupOptions">
-                  <option value="1" data-string="settingsStartupCreateTask"></option>
-                  <option value="2" data-string="settingsStartupNewTaskandBackground"></option>
-                  <option value="3" data-string="settingsStartupNewTaskOnly"></option>
-                </select>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="group">
           <div class="group-title"><span class="i carbon:renew"></span><span data-string="ssResetGroup"></span></div>
           <div class="card">
             <div class="row">
@@ -328,15 +308,16 @@
           <div class="group-title"><span class="i carbon:grid"></span><span data-string="ssTasksGroup"></span></div>
           <div class="card">
             <div class="row">
-              <span class="row-icon i carbon:application"></span>
+              <span class="row-icon i carbon:restart"></span>
               <div class="row-text">
-                <label class="row-title" for="new-window-options" data-string="ssNewWindows"></label>
-                <div class="row-sub" data-string="ssNewWindowsSub"></div>
+                <label class="row-title" for="startup-options" data-string="ssStartup"></label>
+                <div class="row-sub" data-string="ssStartupSub"></div>
               </div>
               <div class="row-control">
-                <select id="new-window-options" name="newWindowOptions">
-                  <option value="1" data-string="settingsNewWindowCreateTask"></option>
-                  <option value="2" data-string="settingsNewWindowPickTask"></option>
+                <select id="startup-options" name="startupOptions">
+                  <option value="1" data-string="settingsStartupCreateTask"></option>
+                  <option value="2" data-string="settingsStartupNewTaskandBackground"></option>
+                  <option value="3" data-string="settingsStartupNewTaskOnly"></option>
                 </select>
               </div>
             </div>
