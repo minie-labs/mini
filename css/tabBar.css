@@ -307,6 +307,13 @@ body:not(.touch) .tab-item:hover .tab-info-icon {
 .tab-item:not(.active) .icon-tab-not-secure {
   display: none;
 }
+/* a certificate that didn't check out, gone past: Chrome's red */
+.icon-tab-not-secure.certificate-error {
+  color: #d93025;
+}
+.dark-mode .icon-tab-not-secure.certificate-error {
+  color: #f28b82;
+}
 
 .tab-item .reader-button {
   display: none;

@@ -129,7 +129,7 @@ is in its tooltip.
 .update-card-button:active {
   transform: scale(0.96);
 }
-/* its ×, in the corner, while the pointer is on it */
+/* its ×, in the corner, while the pointer is on it: on the card down the side and on the pill across the top */
 .update-card-close {
   position: absolute;
   top: -6px;
@@ -152,14 +152,15 @@ is in its tooltip.
   height: 10px;
   stroke-width: 2.2;
 }
-#update-card.as-card:hover .update-card-close {
+#update-card.as-card:hover .update-card-close,
+body.tabs-top #update-card:hover .update-card-close {
   opacity: 1;
   transform: none;
 }
 .update-card-close:hover {
   color: var(--ink) !important;
 }
-#update-card:not(.as-card) .update-card-close,
+body.tabs-icons #update-card .update-card-close,
 #update-card:not(.as-card) .update-card-button,
 #update-card:not(.as-card) .update-card-version {
   display: none;
@@ -203,6 +204,19 @@ body.tabs-top #update-card .update-card-icon svg {
   width: 12px;
   height: 12px;
   stroke-width: 2.2;
+}
+
+/* its × on the pill, smaller than the card's, to the pill's size: as Search's cross, 14px round, the × 7px */
+body.tabs-top #update-card .update-card-close {
+  top: -5px;
+  left: -5px;
+  width: 14px;
+  height: 14px;
+}
+body.tabs-top #update-card .update-card-close svg {
+  width: 7px;
+  height: 7px;
+  stroke-width: 2.6;
 }
 
 /* icons only: the icon, in ink, a click restarts */

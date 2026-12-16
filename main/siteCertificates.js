@@ -33,10 +33,71 @@ const siteCertificates = {
 
 app.on('session-created', siteCertificates.watch)
 
+/*
+A certificate that doesn't check out, as Chrome has it: the page doesn't load, and Mini's error page says
+why (pages/error), with Proceed to the site (unsafe) under Advanced. Going on is let through for that host
+and that certificate, in that session (a private task's own), until Mini quits; a revoked certificate,
+or one whose key isn't the one pinned for the site, can't be gone past. Site Information › Connection is
+not secure › Turn On Warnings takes it back.
+*/
+const unsafeAllowed = new WeakMap() // session -> Set of 'host fingerprint'
+const lastError = new WeakMap() // session -> Map host -> { fingerprint, error }, the certificate last refused
+const cannotProceed = ['net::ERR_CERT_REVOKED', 'net::ERR_SSL_PINNED_KEY_NOT_IN_CERT_CHAIN', 'net::ERR_CERT_KNOWN_INTERCEPTION_BLOCKED']
+
+function setFor (map, ses, make) {
+  if (!map.has(ses)) map.set(ses, make())
+  return map.get(ses)
+}
+
+app.on('certificate-error', function (event, contents, url, error, certificate, callback) {
+  let host
+  try { host = new URL(url).hostname } catch (e) { return callback(false) }
+  const ses = contents.session
+  if (!cannotProceed.includes(error) && setFor(unsafeAllowed, ses, () => new Set()).has(host + ' ' + certificate.fingerprint)) {
+    event.preventDefault()
+    callback(true)
+    return
+  }
+  setFor(lastError, ses, () => new Map()).set(host, { fingerprint: certificate.fingerprint, error })
+  callback(false)
+})
+
+function sessionOfTab (tabId) {
+  const view = typeof getView === 'function' && getView(String(tabId))
+  return view && view.webContents && !view.webContents.isDestroyed() ? view.webContents.session : null
+}
+
+// Proceed to the site (unsafe), from the error page: the certificate it was refused for
+ipc.handle('proceedPastCertificate', function (e, { tabId, host }) {
+  const ses = sessionOfTab(tabId)
+  const refused = ses && lastError.get(ses) && lastError.get(ses).get(host)
+  if (!refused || cannotProceed.includes(refused.error)) return false
+  setFor(unsafeAllowed, ses, () => new Set()).add(host + ' ' + refused.fingerprint)
+  return true
+})
+
+// Turn On Warnings: the site's certificate refused again, connections already open closed
+ipc.handle('restoreCertificateWarnings', async function (e, { tabId, host }) {
+  const ses = sessionOfTab(tabId)
+  const allowed = ses && unsafeAllowed.get(ses)
+  if (!allowed) return false
+  for (const entry of Array.from(allowed)) {
+    if (entry.startsWith(host + ' ')) allowed.delete(entry)
+  }
+  try { await ses.closeAllConnections() } catch (err) {}
+  return true
+})
+
+function overridden (ses, host) {
+  const allowed = ses && unsafeAllowed.get(ses)
+  return !!allowed && Array.from(allowed).some(entry => entry.startsWith(host + ' '))
+}
+
 // whether there's a certificate to show for a host, and whether it checked out
-ipc.handle('siteCertificateInfo', function (e, host) {
+ipc.handle('siteCertificateInfo', function (e, host, tabId) {
   const kept = siteCertificates.byHost.get(host)
-  return kept ? { has: true, valid: kept.valid, issuer: kept.certificate.issuerName, expires: kept.certificate.validExpiry } : { has: false }
+  const warningsOff = tabId != null && overridden(sessionOfTab(tabId), host)
+  return kept ? { has: true, valid: kept.valid, issuer: kept.certificate.issuerName, expires: kept.certificate.validExpiry, warningsOff } : { has: false, warningsOff }
 })
 
 ipc.on('showSiteCertificate', function (e, host) {

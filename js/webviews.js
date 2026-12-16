@@ -6,15 +6,64 @@ var settings = require('util/settings/settings.js')
 var hasSeparateTitlebar = settings.get('useSeparateTitlebar')
 var windowIsFullscreen = false
 
+/*
+Whether a page's connection is secure, for the not-secure mark on its tab (js/navbar/tabBar.js) and Site
+Information: https, and pages that don't come over the network. Mini's own pages (Settings, History,
+Bookmarks…) are left out altogether: null, neither. A local address over http (localhost, 127.0.0.1, ::1)
+counts as secure unless Settings › Privacy › Treat local addresses as secure is off. An https page whose
+certificate didn't check out, gone on to all the same (main/siteCertificates.js), isn't: Chrome's
+"Not secure".
+*/
+function isLocalAddress (url) {
+  try {
+    const host = new URL(url).hostname
+    return host === 'localhost' || host.endsWith('.localhost') || /^127(\.\d{1,3}){3}$/.test(host) || host === '[::1]'
+  } catch (e) {
+    return false
+  }
+}
+
+function pageSecurity (url) {
+  if (/^(mini|min):\/\//.test(url)) return null
+  if (/^(https:\/\/|about:|chrome:|file:\/\/)/.test(url)) return true
+  return url.startsWith('http://') && isLocalAddress(url) && settings.get('localAddressesSecure') !== false
+}
+
+// the setting changed: local pages already open marked again
+settings.listen('localAddressesSecure', function () {
+  if (typeof tasks === 'undefined') return
+  tasks.forEach(function (task) {
+    task.tabs.forEach(function (tab) {
+      if (tab.url.startsWith('http://') && isLocalAddress(tab.url)) {
+        task.tabs.update(tab.id, { secure: pageSecurity(tab.url) })
+      }
+    })
+  })
+})
+
 // called whenever a new page starts loading, or an in-page navigation occurs (in another task's page too:
 // kept in its own task)
 function onPageURLChange (tab, url) {
   const task = tasks.getTaskContainingTab(tab)
   if (task) {
     task.tabs.update(tab, {
-      secure: /^(https:\/\/|about:|chrome:|file:\/\/|mini:\/\/)/.test(url),
+      secure: pageSecurity(url),
+      certificateError: false,
       url: url
     })
+    // an https page: whether its certificate checked out, or was gone past
+    if (url.startsWith('https://')) {
+      let host
+      try { host = new URL(url).hostname } catch (e) {}
+      if (host) {
+        ipc.invoke('siteCertificateInfo', host, tab).then(function (info) {
+          const now = task.tabs.get(tab)
+          if (now && now.url === url && info && info.has && !info.valid) {
+            task.tabs.update(tab, { secure: false, certificateError: true })
+          }
+        }).catch(() => {})
+      }
+    }
   }
 
   webviews.callAsync(tab, 'setVisualZoomLevelLimits', [1, 3])
@@ -595,6 +644,45 @@ settings.listen(function () {
 webviews.bindIPC('scroll-position-change', function (tabId, args) {
   tabs.update(tabId, {
     scrollPosition: args[0]
+  })
+})
+
+// the certificate warning (pages/error/error.js): only from the warning itself, and the site is the one in
+// its own address, not anything the page says
+function warnedAbout (tabId) {
+  const tab = tabs.get(tabId)
+  if (!tab || !tab.url.startsWith(webviews.internalPages.error + '?')) return null
+  const target = new URLSearchParams(tab.url.split('?')[1]).get('url')
+  try {
+    return target && target.startsWith('https://') ? { url: target, host: new URL(target).hostname } : null
+  } catch (e) {
+    return null
+  }
+}
+
+webviews.bindIPC('proceedPastCertificate', function (tabId) {
+  const site = warnedAbout(tabId)
+  if (!site) return
+  ipc.invoke('proceedPastCertificate', { tabId, host: site.host }).then(function (allowed) {
+    if (allowed) webviews.update(tabId, site.url)
+  })
+})
+
+// View Certificate: the certificate it was refused for, in the Mac's sheet
+webviews.bindIPC('viewSiteCertificate', function (tabId) {
+  const site = warnedAbout(tabId)
+  if (site) ipc.send('showSiteCertificate', site.host)
+})
+
+// Back to Safety: the page before, or, with none, the tab closed
+webviews.bindIPC('leaveUnsafePage', function (tabId) {
+  if (!warnedAbout(tabId)) return
+  webviews.callAsync(tabId, 'canGoBack', function (err, canGoBack) {
+    if (!err && canGoBack) {
+      webviews.callAsync(tabId, 'goBack')
+    } else {
+      require('browserUI.js').closeTab(tabId)
+    }
   })
 })
 

@@ -301,15 +301,20 @@ const tabBar = {
       iconArea.insertBefore(button, iconArea.firstChild)
     })
 
+    // not secure: an open lock; a certificate that didn't check out, gone past all the same, in red, as
+    // Chrome's "Not secure". Secure, and Mini's own pages (null: js/webviews.js), nothing
     var insecureIcon = iconArea.querySelector('.icon-tab-not-secure')
-    if (tabData.secure === true && insecureIcon) {
+    if (tabData.secure !== false && insecureIcon) {
       insecureIcon.remove()
-    } else if (tabData.secure === false && !insecureIcon) {
-      insecureIcon = document.createElement('span')
-      insecureIcon.className = 'icon-tab-not-secure tab-icon tab-info-icon'
-      insecureIcon.innerHTML = require('util/icons.js').svg('unlock')
-      insecureIcon.title = l('connectionNotSecure')
-      iconArea.insertBefore(insecureIcon, iconArea.querySelector('.tab-close-button'))
+    } else if (tabData.secure === false) {
+      if (!insecureIcon) {
+        insecureIcon = document.createElement('span')
+        insecureIcon.className = 'icon-tab-not-secure tab-icon tab-info-icon'
+        insecureIcon.innerHTML = require('util/icons.js').svg('unlock')
+        iconArea.insertBefore(insecureIcon, iconArea.querySelector('.tab-close-button'))
+      }
+      insecureIcon.classList.toggle('certificate-error', !!tabData.certificateError)
+      insecureIcon.title = tabData.certificateError ? l('certificateNotValid') : l('connectionNotSecure')
     }
   },
   updateAll: function () {

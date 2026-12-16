@@ -8,6 +8,21 @@ gets its line when it's merged. When a version ships, the section takes its numb
 Mini is built on [Min](https://github.com/minbrowser/min); much of its design and behaviour follows
 Search's. What Mini had at its first version is listed by area under **Mini 1.0** below.
 
+## Unreleased
+
+### Added
+- A certificate that doesn't check out shows "Your connection is not private", with View Certificate and Proceed under Advanced.
+- Settings › Privacy › Treat local addresses as secure.
+
+### Changed
+- Error pages take Mini's look.
+- Mini's own pages show no secure or not-secure mark.
+- The "Update available" pill gets a × on hover.
+
+### Fixed
+- The DNS error page shows its explanation.
+- The tabs-not-restored page says where the backup is.
+
 ## Mini 0.1.0-rc.14 (15 December 2026)
 
 ### Highlights

@@ -20,6 +20,7 @@ class TabList {
       id: tabId,
       lastActivity: tab.lastActivity || Date.now(),
       secure: tab.secure,
+      certificateError: tab.certificateError || false,
       // every tab of a private task is private (js/tabState/task.js)
       private: tab.private || !!(this.parentTaskList.find(task => task.tabs === this) || {}).private,
       readerable: tab.readerable || false,

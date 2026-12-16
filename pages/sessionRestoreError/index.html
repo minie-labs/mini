@@ -7,41 +7,27 @@
     <title data-string="sessionRestoreErrorTitle"></title>
     <!-- its tab's icon: a warning triangle -->
     <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%23525252'%20stroke-width='1.75'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M13.92%2021H10.08C5.44%2021%203.13%2021%202.28%2019.49C1.42%2017.99%202.61%2015.99%204.98%2012L6.9%208.75C9.18%204.92%2010.31%203%2012%203C13.69%203%2014.82%204.92%2017.1%208.75L19.02%2012C21.39%2015.99%2022.58%2017.99%2021.72%2019.49C20.87%2021%2018.56%2021%2013.92%2021Z'/%3E%3Cpath%20d='M12%209V13'/%3E%3Cpath%20d='M12.13%2016.75H12M12.25%2016.75C12.25%2016.89%2012.14%2017%2012%2017C11.86%2017%2011.75%2016.89%2011.75%2016.75C11.75%2016.61%2011.86%2016.5%2012%2016.5C12.14%2016.5%2012.25%2016.61%2012.25%2016.75Z'/%3E%3C/svg%3E" />
-    <link rel="stylesheet" href="../pagebase.css" />
+    <link rel="stylesheet" href="../../css/base.css" />
+    <link rel="stylesheet" href="../error/error.css" />
   </head>
 
   <body>
-    <div id="page-wrapper">
+    <!-- the saved tabs couldn't be read: in the error page's look (pages/error/error.css) -->
+    <main id="page-wrapper" class="error-page">
+      <div class="error-badge" aria-hidden="true">
+        <svg class="badge-warning" viewBox="0 0 24 24"><path d="M13.92 21H10.08C5.44 21 3.13 21 2.28 19.49C1.42 17.99 2.61 15.99 4.98 12L6.9 8.75C9.18 4.92 10.31 3 12 3C13.69 3 14.82 4.92 17.1 8.75L19.02 12C21.39 15.99 22.58 17.99 21.72 19.49C20.87 21 18.56 21 13.92 21Z"/><path d="M12 9V13"/><path d="M12 16.9V17"/></svg>
+      </div>
       <h1 data-string="sessionRestoreErrorTitle"></h1>
-      <h2 id="error-message">
-        <span data-string="sessionRestoreErrorExplanation"></span>
-        <br />
-        <br />
-        <span id="backup-info"></span>
-        <br />
-        <br />
-        <span
-          id="link-info"
-          data-string="sessionRestoreErrorLinkInfo"
-          data-allowHTML
-        ></span>
-      </h2>
-    </div>
+      <h2 data-string="sessionRestoreErrorExplanation"></h2>
+      <div class="advanced">
+        <p id="backup-info"></p>
+        <p class="link-info" data-string="sessionRestoreErrorLinkInfo" data-allowHTML></p>
+      </div>
+    </main>
 
     <script src="../../js/util/settings/settingsContent.js"></script>
     <script src="../../js/util/theme.js"></script>
     <script src="../../dist/localization.build.js"></script>
-
-    <script>
-      var backupLoc = new URLSearchParams(window.location.search).get(
-        "backupLoc"
-      );
-
-      var backupInfoEl = document.getElementById("backup-info");
-      backupInfoEl.textContent = l("sessionRestoreErrorBackupInfo").replace(
-        "%l",
-        backupLoc
-      );
-    </script>
+    <script src="sessionRestoreError.js"></script>
   </body>
 </html>

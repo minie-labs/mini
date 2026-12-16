@@ -570,6 +570,15 @@ splitControlsCheckbox.addEventListener('change', function () {
 
 /* site icons in private tabs (js/navbar/tabFavicon.js): off unless turned on, the site's letter instead */
 
+// Privacy › Connection: a local address over http:// counts as secure (js/webviews.js); on unless turned off
+var localAddressesSecureCheckbox = document.getElementById('checkbox-local-addresses-secure')
+settings.get('localAddressesSecure', function (value) {
+  localAddressesSecureCheckbox.checked = value !== false
+})
+localAddressesSecureCheckbox.addEventListener('change', function () {
+  settings.set('localAddressesSecure', this.checked)
+})
+
 var privateFaviconsCheckbox = document.getElementById('checkbox-private-favicons')
 settings.get('privateFavicons', function (value) {
   privateFaviconsCheckbox.checked = value === true

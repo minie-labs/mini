@@ -54,15 +54,19 @@ async function open (tabId, x, y) {
   }
   const host = url.hostname
   const web = /^https?:$/.test(url.protocol)
-  const secure = url.protocol === 'https:' || urlParser.isInternalURL(tab.url)
+  const internal = urlParser.isInternalURL(tab.url)
   const zoom = Math.round((await zoomOf(tabId)) * 100)
 
-  // Connection is secure ›: what that means, and the site's certificate (main/siteCertificates.js)
-  const certificate = url.protocol === 'https:' ? await ipc.invoke('siteCertificateInfo', host).catch(() => ({ has: false })) : { has: false }
+  // Connection is secure ›: what that means, and the site's certificate (main/siteCertificates.js). As the
+  // tab's mark has it (js/webviews.js): a certificate gone past isn't secure, nor is http, except a local
+  // address while Settings › Privacy says so
+  const certificate = url.protocol === 'https:' ? await ipc.invoke('siteCertificateInfo', host, tabId).catch(() => ({ has: false })) : { has: false }
+  const badCertificate = url.protocol === 'https:' && (tab.certificateError || (certificate.has && !certificate.valid))
+  const secure = tab.secure !== false && !badCertificate
   const connection = [
     {
       label: secure ? l('siteMenuSecure') : l('siteMenuNotSecure'),
-      sublabel: secure ? l('siteMenuSecureDetail') : l('siteMenuNotSecureDetail'),
+      sublabel: badCertificate ? l('siteMenuCertificateNotValidDetail') : secure ? l('siteMenuSecureDetail') : l('siteMenuNotSecureDetail'),
       enabled: false
     }
   ]
@@ -72,13 +76,23 @@ async function open (tabId, x, y) {
       enabled: certificate.has,
       click: () => setTimeout(() => ipc.send('showSiteCertificate', host), 0)
     })
+    // gone past its certificate: Chrome's Turn on warnings, and the page loaded again (the warning, now)
+    if (certificate.warningsOff) {
+      connection.push({
+        label: l('siteMenuTurnOnWarnings'),
+        click: function () {
+          ipc.invoke('restoreCertificateWarnings', { tabId, host }).then(() => webviews.callAsync(tabId, 'reload'))
+        }
+      })
+    }
   }
-  const header = [
-    { label: host || address, enabled: false },
-    web
+  // Mini's own pages (Settings, History, Bookmarks…) say nothing of a connection
+  const header = [{ label: host || address, enabled: false }]
+  if (!internal) {
+    header.push(web
       ? { label: secure ? l('siteMenuSecure') : l('siteMenuNotSecure'), submenu: connection }
-      : { label: l('siteMenuSecure'), enabled: false }
-  ]
+      : { label: l('siteMenuSecure'), enabled: false })
+  }
 
   const actions = [
     {
