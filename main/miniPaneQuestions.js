@@ -135,7 +135,7 @@ const miniPaneQuestions = {
         })
       }
       // the keys, only when the page asking has them: given once, as it comes to be in front
-      if (front && !q.hadFront && win.isFocused()) {
+      if (front && !q.hadFront && win.isFocused() && !q.view.webContents.isDestroyed()) {
         q.view.webContents.focus()
       }
       q.hadFront = front
@@ -168,7 +168,7 @@ ipc.on('paneQuestionFocusPage', function (e) {
     const id = getTabIDFromWebContents(q.contents)
     if (win && windows.getState(win).selectedView !== id && (windows.getState(win).paneViews || []).includes(id)) {
       windows.getState(win).selectedView = id
-      getWindowWebContents(win).send('paneFocused', id)
+      getWindowWebContents(win)?.send('paneFocused', id)
     }
     return
   }

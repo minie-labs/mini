@@ -55,7 +55,11 @@ const sessionCookies = {
       }
       await ses.cookies.flushStore().catch(() => {})
     }
-    if (kept.length) fs.writeFileSync(sessionCookies.file, JSON.stringify(kept))
+    try {
+      if (kept.length) fs.writeFileSync(sessionCookies.file, JSON.stringify(kept))
+    } catch (e) {
+      console.warn('session cookies not kept', e)
+    }
   },
 
   // opening: each one written down a session cookie again

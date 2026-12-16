@@ -97,6 +97,19 @@ function createView (existingViewId, id, webPreferences, boundsString, events) {
   if (existingViewId) {
     view = temporaryPopupViews[existingViewId]
     delete temporaryPopupViews[existingViewId]
+    /*
+    The pop-up closed itself before its tab came for it (a sign-in pop-up, done at once): no view for the
+    tab, which is closed as a page that closes itself is. Taken as it was, it threw a moment later.
+    */
+    if (!viewAlive(view)) {
+      delete viewStateMap[id]
+      setImmediate(function () {
+        windows.getAll().forEach(function (win) {
+          getWindowWebContents(win)?.send('view-ipc', { id: id, name: 'close-window', data: null })
+        })
+      })
+      return null
+    }
 
     // the initial URL has already been loaded, so set the background color
     view.setBackgroundColor('#fff')
@@ -118,11 +131,36 @@ function createView (existingViewId, id, webPreferences, boundsString, events) {
         return
       }
 
-      getWindowWebContents(eventTarget).send('view-event', {
+      getWindowWebContents(eventTarget)?.send('view-event', {
         tabId: id,
         event: event,
         args: args
       })
+    })
+  })
+
+  /*
+  The page gone without Mini closing it (it closed itself, as a sign-in popup does): out of the windows and
+  the lists, and its tab closed. Left listed, the tab kept a dead view, and showing it or loading an address
+  in it threw in the main process ("Can't add a destroyed child view", "reading 'loadURL'").
+  */
+  view.webContents.once('destroyed', function () {
+    if (viewMap[id] !== view) return
+    windows.getAll().forEach(function (win) {
+      const state = windows.getState(win)
+      const shown = state.selectedView === id || (state.paneViews && state.paneViews.includes(id))
+      try { win.getContentView().removeChildView(view) } catch (e) {}
+      if (state.selectedView === id) state.selectedView = null
+      if (state.paneViews) state.paneViews = state.paneViews.filter(pane => pane !== id)
+      if (shown) miniPaneControls.refresh(win)
+    })
+    clearTimeout(handingOver.get(id))
+    handingOver.delete(id)
+    delete viewMap[id]
+    delete viewStateMap[id]
+    windows.getAll().forEach(function (win) {
+      const ui = getWindowWebContents(win)
+      if (ui && !ui.isDestroyed()) ui.send('view-ipc', { id: id, name: 'close-window', data: null })
     })
   })
 
@@ -165,6 +203,10 @@ function createView (existingViewId, id, webPreferences, boundsString, events) {
 
         var popupId = Math.random().toString()
         temporaryPopupViews[popupId] = view
+        // closed before its tab took it (a sign-in pop-up done at once): not kept waiting
+        view.webContents.once('destroyed', function () {
+          if (temporaryPopupViews[popupId] === view) delete temporaryPopupViews[popupId]
+        })
 
         // a small window's pop-up: a small window of its own (main/miniSmallWindow.js)
         const opener = miniSmallWindow.open.find(e => e.id === id)
@@ -175,7 +217,7 @@ function createView (existingViewId, id, webPreferences, boundsString, events) {
 
         const eventTarget = getWindowFromViewContents(view.webContents) || windows.getCurrent()
 
-        getWindowWebContents(eventTarget).send('view-event', {
+        getWindowWebContents(eventTarget)?.send('view-event', {
           tabId: id,
           event: 'did-create-popup',
           args: [popupId, details.url, asTab]
@@ -195,7 +237,7 @@ function createView (existingViewId, id, webPreferences, boundsString, events) {
       const state = windows.getState(win)
       if (state.paneViews && state.paneViews.includes(String(id)) && state.selectedView !== String(id)) {
         state.selectedView = String(id)
-        getWindowWebContents(win).send('paneFocused', String(id))
+        getWindowWebContents(win)?.send('paneFocused', String(id))
       }
     })
   }
@@ -224,7 +266,7 @@ function createView (existingViewId, id, webPreferences, boundsString, events) {
       setTimeout(function () {
         if (Date.now() - pressedAt < 1000 || state.selectedView === String(id)) return
         const front = viewMap[state.selectedView]
-        if (front && !front.webContents.isDestroyed() && !state.uiRaised) {
+        if (viewAlive(front) && !state.uiRaised) {
           front.webContents.focus()
         }
       }, 120)
@@ -287,7 +329,7 @@ function createView (existingViewId, id, webPreferences, boundsString, events) {
       return
     }
 
-    getWindowWebContents(eventTarget).send('view-ipc', {
+    getWindowWebContents(eventTarget)?.send('view-ipc', {
       id: id,
       name: channel,
       data: data,
@@ -380,15 +422,18 @@ function createView (existingViewId, id, webPreferences, boundsString, events) {
   and an external one
   */
   view.webContents.on('did-start-navigation', function (event) {
-    if (event.isMainFrame && !event.isSameDocument && !view.small) {
+    if (event.isMainFrame && !event.isSameDocument && !view.small && viewStateMap[id]) {
       const hasJS = viewStateMap[id].hasJS
       const shouldHaveJS = (!(settings.get('filtering')?.contentTypes?.includes('script'))) || event.url.startsWith('mini://')
       if (hasJS !== shouldHaveJS) {
         setTimeout(function () {
+          // the tab closed, or its page gone, in the meantime: nothing to swap
+          if (viewMap[id] !== view || !viewAlive(view)) return
           view.webContents.stop()
           const currentWindow = getWindowFromViewContents(view.webContents)
           destroyView(id)
-          const newView = createView(existingViewId, id, Object.assign({}, webPreferences, { javascript: shouldHaveJS }), boundsString, events)
+          // a fresh view: the pop-up it may have started as was taken once already
+          const newView = createView(null, id, Object.assign({}, webPreferences, { javascript: shouldHaveJS }), boundsString, events)
           loadURLInView(id, event.url, currentWindow)
 
           if (currentWindow) {
@@ -400,7 +445,9 @@ function createView (existingViewId, id, webPreferences, boundsString, events) {
     }
   })
 
-  view.setBounds(JSON.parse(boundsString))
+  try {
+    view.setBounds(JSON.parse(boundsString))
+  } catch (e) {}
 
   viewMap[id] = view
 
@@ -431,10 +478,15 @@ function destroyView (id) {
     return
   }
 
-  viewMap[id].webContents.destroy()
-
+  const view = viewMap[id]
   delete viewMap[id]
   delete viewStateMap[id]
+  if (view.webContents && !view.webContents.isDestroyed()) view.webContents.destroy()
+}
+
+// a view whose page is still there
+function viewAlive (view) {
+  return !!(view && view.webContents && !view.webContents.isDestroyed())
 }
 
 function destroyAllViews () {
@@ -448,9 +500,12 @@ A page view, added under the browser UI while that is raised (task list, tabs pe
 top otherwise. Adding a view puts it on top, which would otherwise cover the raised UI.
 */
 function addPageView (win, view) {
+  if (!viewAlive(view)) return
+  if (!win || win.isDestroyed()) return
   win.getContentView().addChildView(view)
-  if (windows.getState(win).uiRaised) {
-    win.getContentView().addChildView(getWindowUIView(win))
+  const ui = getWindowUIView(win)
+  if (windows.getState(win).uiRaised && ui) {
+    win.getContentView().addChildView(ui)
   }
   // the drag strip along the top (main/miniDragStrip.js) and a toast up (main/miniToast.js) stay above it
   miniDragStrip.refresh(win)
@@ -458,15 +513,17 @@ function addPageView (win, view) {
 }
 
 function setView (id, senderContents) {
-  const win = windows.windowFromContents(senderContents).win
+  // the window gone as it asked, or the tab's page with it
+  const win = windows.windowFromContents(senderContents)?.win
+  if (!win || win.isDestroyed() || !viewMap[id]) return
 
   // changing views can cause flickering, so we only want to call it if the view is actually changing
   if (windows.getState(win).selectedView !== viewMap[id]) {
     //remove all prior views (everything but the browser UI)
     win.getContentView().children.filter(child => child !== getWindowUIView(win)).forEach(child => win.getContentView().removeChildView(child))
-    if (viewStateMap[id].loadedInitialURL) {
+    if (viewStateMap[id] && viewStateMap[id].loadedInitialURL) {
       addPageView(win, viewMap[id])
-    } else {
+    } else if (viewMap[id]) {
       win.getContentView().removeChildView(viewMap[id])
     }
     windows.getState(win).selectedView = id
@@ -477,14 +534,14 @@ function setView (id, senderContents) {
     miniDragStrip.refresh(win)
     miniToast.raise(win)
     // the extensions' idea of the active tab follows (main/extensions.js)
-    if (viewMap[id]) {
+    if (viewAlive(viewMap[id])) {
       miniExtensions.selectTab(viewMap[id].webContents)
     }
   }
 }
 
 function setBounds (id, bounds, animate) {
-  if (viewMap[id]) {
+  if (viewAlive(viewMap[id]) && bounds) {
     // its corners, as a card or not (main/pageChrome.js)
     pageChrome.corners(viewMap[id])
     if (animate) {
@@ -513,7 +570,7 @@ function focusView (id) {
     viewMap[id].webContents.focus()
     return true
   } else if (getWindowFromViewContents(viewMap[id]?.webContents)) {
-    getWindowWebContents(getWindowFromViewContents(viewMap[id]?.webContents)).focus()
+    getWindowWebContents(getWindowFromViewContents(viewMap[id]?.webContents))?.focus()
     return true
   }
 }
@@ -525,13 +582,14 @@ function getView (id) {
 
 function getTabIDFromWebContents (contents) {
   for (var id in viewMap) {
-    if (viewMap[id].webContents === contents) {
+    if (viewMap[id].webContents && viewMap[id].webContents === contents) {
       return id
     }
   }
 }
 
 function getWindowFromViewContents (webContents) {
+  if (!webContents) return undefined
   const viewId = Object.keys(viewMap).find(id => viewMap[id].webContents === webContents)
   return windows.getAll().find(win => windows.getState(win).selectedView === viewId) ||
     windows.getAll().find(win => (windows.getState(win).paneViews || []).includes(viewId))
@@ -725,7 +783,8 @@ ipc.handle('raiseBrowserUI', function (e, reason = 'default') {
     raiseReasons(win).add(reason)
     windows.getState(win).uiRaised = true
     // adding a view the window already has moves it to the top
-    win.getContentView().addChildView(getWindowUIView(win))
+    const ui = getWindowUIView(win)
+    if (ui) win.getContentView().addChildView(ui)
     miniDragStrip.refresh(win)
     miniToast.raise(win)
     miniPaneControls.refresh(win)
@@ -738,7 +797,8 @@ ipc.handle('lowerBrowserUI', function (e, reason = 'default') {
     reasons.delete(reason)
     if (reasons.size === 0) {
       windows.getState(win).uiRaised = false
-      win.getContentView().addChildView(getWindowUIView(win), 0)
+      const ui = getWindowUIView(win)
+      if (ui) win.getContentView().addChildView(ui, 0)
       miniDragStrip.refresh(win)
       miniPaneControls.refresh(win)
     }
@@ -758,6 +818,8 @@ ipc.handle('cursorInWindow', function (e) {
 
 
 function loadURLInView (id, url, win) {
+  // the tab closed, or its page gone, before the load came
+  if (!viewAlive(viewMap[id]) || !viewStateMap[id]) return
   // wait until the first URL is loaded to set the background color so that new tabs can use a custom background
   if (!viewStateMap[id].loadedInitialURL) {
     /*
@@ -768,8 +830,9 @@ function loadURLInView (id, url, win) {
     */
     viewMap[id].setBackgroundColor(nativeTheme.shouldUseDarkColors ? '#1c1c1c' : '#ffffff')
     // Give the site a chance to display something before setting the background, in case it has its own dark theme
-    viewMap[id].webContents.once('dom-ready', function() {
-      viewMap[id].setBackgroundColor('#fff')
+    const view = viewMap[id]
+    view.webContents.once('dom-ready', function () {
+      view.setBackgroundColor('#fff')
     })
     // If the view has no URL, it won't be attached yet
     if (win && (id === windows.getState(win).selectedView || (windows.getState(win).paneViews || []).includes(id))) {
@@ -784,7 +847,7 @@ function loadURLInView (id, url, win) {
 ipc.on('restoreViewHistory', function (e, args) {
   const win = windows.windowFromContents(e.sender)?.win
   const view = viewMap[args.id]
-  if (!view) return
+  if (!viewAlive(view) || !viewStateMap[args.id]) return
   // a page handed over has its history already
   if (viewStateMap[args.id] && viewStateMap[args.id].skipNextLoad) {
     viewStateMap[args.id].skipNextLoad = false
@@ -794,7 +857,7 @@ ipc.on('restoreViewHistory', function (e, args) {
   if (entries.length !== (args.entries || []).length || !entries.length) {
     // something in it a page can't be opened at: just the page it was on
     const current = args.entries && args.entries[args.index]
-    if (current) loadURLInView(args.id, current.url, win)
+    if (current && typeof current.url === 'string') loadURLInView(args.id, current.url, win)
     return
   }
   if (!viewStateMap[args.id].loadedInitialURL) {
@@ -804,11 +867,12 @@ ipc.on('restoreViewHistory', function (e, args) {
     }
   }
   viewStateMap[args.id].loadedInitialURL = true
+  const index = Math.min(Math.max(0, args.index | 0), entries.length - 1)
   view.webContents.navigationHistory.restore({
-    index: Math.min(Math.max(0, args.index | 0), entries.length - 1),
+    index: index,
     entries: entries.map(entry => ({ url: entry.url, title: String(entry.title || '') }))
   }).catch(function () {
-    loadURLInView(args.id, entries[args.index].url, win)
+    loadURLInView(args.id, entries[index].url, win)
   })
 })
 
@@ -853,19 +917,19 @@ ipc.on('callViewMethod', function (e, data) {
   if (data.method === 'zoomFactor' && data.args && data.args.length) {
     pageChrome.remaskAll()
   }
+  // the answer, unless the window that asked has gone meanwhile (sending to it then threw)
+  const answer = function (message) {
+    if (data.callId && !e.sender.isDestroyed()) e.sender.send('async-call-result', message)
+  }
   if (result instanceof Promise) {
+    // one handler for both: a .then of its own left a rejection unhandled each time the call failed
     result.then(function (result) {
-      if (data.callId) {
-        e.sender.send('async-call-result', { callId: data.callId, error: null, result })
-      }
+      answer({ callId: data.callId, error: null, result })
+    }, function (error) {
+      answer({ callId: data.callId, error, result: null })
     })
-    result.catch(function (error) {
-      if (data.callId) {
-        e.sender.send('async-call-result', { callId: data.callId, error, result: null })
-      }
-    })
-  } else if (data.callId) {
-    e.sender.send('async-call-result', { callId: data.callId, error, result })
+  } else {
+    answer({ callId: data.callId, error, result })
   }
 })
 
@@ -972,12 +1036,11 @@ ipc.on('setViewBackdrop', function (e, { id, on }) {
 
 ipc.on('saveViewCapture', function (e, data) {
   var view = viewMap[data.id]
-  if (!view) {
-    // view could have been destroyed
-  }
+  // the tab closed meanwhile
+  if (!viewAlive(view)) return
 
   view.webContents.capturePage().then(function (image) {
-    if (!view.webContents.isDestroyed()) view.webContents.downloadURL(image.toDataURL())
+    if (viewAlive(view)) view.webContents.downloadURL(image.toDataURL())
   }).catch(function () {
     // the page went away meanwhile
   })

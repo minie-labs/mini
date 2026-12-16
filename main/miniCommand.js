@@ -56,7 +56,11 @@ const miniCommand = {
 
   install: function () {
     const temp = path.join(app.getPath('temp'), 'mini-command-' + process.pid)
-    fs.writeFileSync(temp, miniCommand.script(), { mode: 0o755 })
+    try {
+      fs.writeFileSync(temp, miniCommand.script(), { mode: 0o755 })
+    } catch (e) {
+      return false
+    }
     const q = s => "'" + s.replace(/'/g, "'\\''") + "'"
     const ok = miniCommand.run('mkdir -p /usr/local/bin && cp ' + q(temp) + ' ' + q(miniCommand.PATH) + ' && chmod 755 ' + q(miniCommand.PATH))
     try { fs.unlinkSync(temp) } catch (e) {}

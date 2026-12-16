@@ -74,7 +74,7 @@ const miniSmallWindow = {
 
   // its page and its bar, at the window's size (the page alone, filling it, while a video is full screen)
   fit: function (entry) {
-    if (entry.win.isDestroyed()) return
+    if (entry.win.isDestroyed() || !viewAlive(entry.view) || !viewAlive(entry.bar)) return
     const b = entry.win.getContentBounds()
     const bar = entry.fullscreen ? 0 : miniSmallWindow.BAR
     entry.bar.setBounds({ x: 0, y: 0, width: b.width, height: miniSmallWindow.BAR })
@@ -83,7 +83,7 @@ const miniSmallWindow = {
 
   // what the bar says
   say: function (entry) {
-    if (entry.bar.webContents.isDestroyed()) return
+    if (entry.win.isDestroyed() || !viewAlive(entry.bar)) return
     const site = miniSmallWindow.site(entry.tab.url)
     entry.win.setTitle(entry.tab.title || site || 'Mini')
     entry.bar.webContents.send('smallWindowShow', {
@@ -121,7 +121,7 @@ const miniSmallWindow = {
   take: function (parent, data) {
     const id = String(data.id)
     const view = viewMap[id]
-    if (!view || view.webContents.isDestroyed()) return
+    if (!viewAlive(view)) return
     // at once, before its tab's closing asks for the page to go (destroyView finds nothing then)
     delete viewMap[id]
     const blurred = backdropCSS.get(id)
@@ -441,7 +441,7 @@ const miniSmallWindow = {
     } else {
       // no window of Mini's open: one, for it
       to = createWindow({ opening: true })
-      getWindowWebContents(to).once('did-finish-load', () => getWindowWebContents(to).send('smallWindowReturn', message))
+      getWindowWebContents(to)?.once('did-finish-load', () => getWindowWebContents(to)?.send('smallWindowReturn', message))
     }
     bringForward(to)
     entry.win.close()

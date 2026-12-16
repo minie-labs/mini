@@ -101,7 +101,9 @@ function downloadHandler (event, item, webContents) {
 }
 
 function isAccessAllowedFromContentPage (requestURL, contentPageURL) {
-  const contentPage = new URL(contentPageURL)
+  // a page with no address yet, or one that isn't one: nothing allowed, rather than a throw
+  let contentPage
+  try { contentPage = new URL(contentPageURL) } catch (e) { return false }
   // If requestURL is the result of a redirect from an allowed URL, it should be allowed
   const redirectEntry = redirectCache.find(entry => entry.to === requestURL)
   return contentPage.searchParams.get('url') === requestURL || (redirectEntry && isAccessAllowedFromContentPage(redirectEntry.from, contentPageURL))

@@ -50,7 +50,7 @@ const miniFindBar = {
     if (!wanted) {
       if (entry.shown) {
         entry.shown = false
-        entry.view.webContents.send('findBarHide')
+        if (!entry.view.webContents.isDestroyed()) entry.view.webContents.send('findBarHide')
         setTimeout(function () {
           if (!entry.shown && !win.isDestroyed()) {
             try { win.getContentView().removeChildView(entry.view) } catch (e) {}
@@ -110,7 +110,7 @@ ipc.on('findBarCount', function (e, data) {
 ipc.on('findBarEvent', function (e, data) {
   const win = findBarWindow(e.sender)
   if (!win || !data || !['input', 'step', 'close', 'follow'].includes(data.type)) return
-  getWindowWebContents(win).send('findBarEvent', {
+  getWindowWebContents(win)?.send('findBarEvent', {
     type: data.type,
     text: typeof data.text === 'string' ? data.text : '',
     forward: data.forward !== false

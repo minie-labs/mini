@@ -76,8 +76,10 @@ const pageChrome = {
     const start = Date.now()
     const ease = t => 1 - Math.pow(1 - t, 3)
     const step = function () {
-      if (view.webContents && view.webContents.isDestroyed()) {
+      // the page gone (a destroyed view has no webContents left at all): stopped, not moved
+      if (!view.webContents || view.webContents.isDestroyed()) {
         clearInterval(timer)
+        pageChrome.tweens.delete(view)
         return
       }
       const t = Math.min(1, (Date.now() - start) / duration)

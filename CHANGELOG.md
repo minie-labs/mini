@@ -22,6 +22,8 @@ Search's. What Mini had at its first version is listed by area under **Mini 1.0*
 ### Fixed
 - The DNS error page shows its explanation.
 - The tabs-not-restored page says where the backup is.
+- A page or sign-in pop-up that closes itself takes its tab with it, instead of leaving a blank tab.
+- "A JavaScript error occurred in the main process" no longer appears: such errors go to errors.log and Mini carries on.
 
 ## Mini 0.1.0-rc.14 (15 December 2026)
 
