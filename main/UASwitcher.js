@@ -92,6 +92,9 @@ function sendsElectronUA (url) {
   return !isGoogleSignIn(url) && /^https:\/\/([^/]+\.)?(youtube\.com|youtube-nocookie\.com|googlevideo\.com)\//.test(url)
 }
 
+// the platform as Chrome names it in Sec-CH-UA-Platform
+const clientHintPlatform = process.platform === 'darwin' ? '"macOS"' : process.platform === 'win32' ? '"Windows"' : '"Linux"'
+
 function enableGoogleUASwitcher (ses) {
   ses.webRequest.onBeforeSendHeaders((details, callback) => {
     if (!hasCustomUserAgent && sendsElectronUA(details.url)) {
@@ -117,6 +120,15 @@ function enableGoogleUASwitcher (ses) {
       }
     }
     details.requestHeaders['SEC-CH-UA-MOBILE'] = '?0'
+    /*
+    And the platform, as Chrome sends with the other two on every request. A page Mini loads itself (an
+    address typed, a tab restored) went without it, Chromium adding no hints there: brands without a
+    platform is how a scraper dressed as Chrome looks, and Codeberg served such a request made-up text
+    ("If you are an AI scraper…") in place of the page.
+    */
+    if (!Object.keys(details.requestHeaders).some(k => k.toLowerCase() === 'sec-ch-ua-platform')) {
+      details.requestHeaders['Sec-CH-UA-Platform'] = clientHintPlatform
+    }
 
     callback({ cancel: false, requestHeaders: details.requestHeaders })
   })

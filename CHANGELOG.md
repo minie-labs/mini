@@ -8,6 +8,11 @@ gets its line when it's merged. When a version ships, the section takes its numb
 Mini is built on [Min](https://github.com/minbrowser/min); much of its design and behaviour follows
 Search's. What Mini had at its first version is listed by area under **Mini 1.0** below.
 
+## Unreleased
+
+### Fixed
+- Codeberg no longer takes Mini for an AI scraper: a page Mini loads itself sends the platform, as Chrome does.
+
 ## Mini 0.1.0-rc.15 (16 December 2026)
 
 ### Highlights
