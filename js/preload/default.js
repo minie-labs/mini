@@ -256,6 +256,54 @@ ipc.on('getContextMenuData', function (event, data) {
   ipc.send('contextMenuData', { hasVideo })
 })
 
+/*
+Block Element, from the page's menu: what was pressed on (the picture, for a picture's menu) is hidden now, and a
+rule for it goes to the custom filters (js/webviewMenu.js, main/filtering.js), so it stays hidden on this site
+wherever content blocking is on. The rule names it as plainly as it can: a picture by its address, else by its id,
+else by the path down to it.
+*/
+function blockElementSelector (el) {
+  const unique = sel => { try { return document.querySelectorAll(sel).length === 1 } catch (e) { return false } }
+  const src = el.tagName === 'IMG' && el.getAttribute('src')
+  if (src && src.length <= 400 && !/^(data|blob):/i.test(src)) {
+    const sel = 'img[src="' + src.replace(/["\\]/g, '\\$&') + '"]'
+    if (unique(sel)) return sel
+  }
+  const parts = []
+  for (let node = el; node && node.nodeType === 1 && node !== document.documentElement; node = node.parentElement) {
+    // an id that reads as a name, not one made up afresh each visit (digits in a run)
+    if (node.id && /^[A-Za-z][\w-]*$/.test(node.id) && !/\d{3,}/.test(node.id) && unique('#' + CSS.escape(node.id))) {
+      parts.unshift('#' + CSS.escape(node.id))
+      break
+    }
+    let part = node.tagName.toLowerCase()
+    const classes = Array.from(node.classList).filter(c => /^[A-Za-z_-][\w-]*$/.test(c) && !/\d{3,}/.test(c)).slice(0, 2)
+    part += classes.map(c => '.' + CSS.escape(c)).join('')
+    const parent = node.parentElement
+    if (parent && Array.from(parent.children).filter(c => c.tagName === node.tagName).length > 1) {
+      part += ':nth-of-type(' + (Array.from(parent.children).filter(c => c.tagName === node.tagName).indexOf(node) + 1) + ')'
+    }
+    parts.unshift(part)
+    if (node === document.body || unique(parts.join(' > '))) break
+  }
+  return parts.join(' > ')
+}
+
+ipc.on('blockElement', function (event, data) {
+  const stack = Array.from(document.elementsFromPoint(data.x, data.y))
+  const el = (data.image && stack.find(e => e.tagName === 'IMG')) || stack[0]
+  if (!el || el === document.body || el === document.documentElement) return
+  const selector = blockElementSelector(el)
+  if (!selector) return
+  try {
+    document.querySelectorAll(selector).forEach(e => e.style.setProperty('display', 'none', 'important'))
+  } catch (e) {
+    return
+  }
+  const host = location.hostname.replace(/^www\./i, '')
+  ipc.send('blockElementRule', { rule: host + '##' + selector })
+})
+
 window.addEventListener('message', function (e) {
   if (!e.origin.startsWith('mini://')) {
     return
