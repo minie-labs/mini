@@ -10,6 +10,10 @@ Search's. What Mini had at its first version is listed by area under **Mini 1.0*
 
 ## Unreleased
 
+### Added
+- A picture's menu is Brave's, shorter: Copy Image Address, Copy Text from Image (on a Mac) and Create QR Code for This Image are new; View Image stays on a page, not on the picture's own tab.
+- Block Element, in the page's menu: hides what you pressed on, and keeps it hidden on that site through your custom filters.
+
 ### Fixed
 - Codeberg no longer takes Mini for an AI scraper: a page Mini loads itself sends the platform, as Chrome does.
 
