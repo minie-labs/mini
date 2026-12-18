@@ -10,6 +10,12 @@ Search's. What Mini had at its first version is listed by area under **Mini 1.0*
 
 ## Unreleased
 
+### Highlights
+
+- `carbon:image` **A shorter picture menu**: Right-click a picture for Brave's list, with Copy Text from Image and Create QR Code for This Image.
+- `carbon:view-off` **Block Element**: Hide anything on a page from its menu, and it stays hidden on that site.
+- `carbon:checkmark-outline` **Codeberg loads**: Sites that check the platform, like Codeberg, no longer take Mini for a scraper.
+
 ### Added
 - A picture's menu is Brave's, shorter: Copy Image Address, Copy Text from Image (on a Mac) and Create QR Code for This Image are new; View Image stays on a page, not on the picture's own tab.
 - Block Element, in the page's menu: hides what you pressed on, and keeps it hidden on that site through your custom filters.
