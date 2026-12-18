@@ -166,7 +166,21 @@ ipc.on('customFilters', function (e, action) {
     console.warn('custom filters', err)
     return
   }
-  if (action === 'open') {
+  // Block Element (js/preload/default.js): its rule on a line of its own, the watcher reads it in
+  if (action && typeof action === 'object' && typeof action.add === 'string') {
+    const rule = action.add.trim()
+    if (!rule || /[\r\n]/.test(rule) || rule.length > 2000 || !rule.includes('##')) return
+    if (customFilters.text.split('\n').some(line => line.trim() === rule)) return
+    try {
+      const gap = customFilters.text && !customFilters.text.endsWith('\n') ? '\n' : ''
+      fs.appendFileSync(customFilters.path, gap + rule + '\n')
+    } catch (err) {
+      console.warn('custom filter not added', err)
+      return
+    }
+    const win = BrowserWindow.fromWebContents(e.sender) || windows.getCurrent()
+    miniToast.show(win, l('elementBlocked').replace('%s', rule.split('##')[0]))
+  } else if (action === 'open') {
     shell.openPath(customFilters.path)
   } else if (action === 'reveal') {
     shell.showItemInFolder(customFilters.path)

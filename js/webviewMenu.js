@@ -143,35 +143,27 @@ const webviewMenu = {
 
     var mediaURL = data.srcURL
 
-    if (mediaURL && data.mediaType === 'image') {
+    // a picture's menu is Brave's, with View Image first: Open Image in New Tab, Save Image As…, Copy Image,
+    // Copy Image Address, Copy Text from Image, Create QR Code for This Image, then Block Element and Inspect Element
+    const isImage = !!(mediaURL && data.mediaType === 'image')
 
-      var imageActions = [
-        {
-          label: (mediaURL.length > 60) ? mediaURL.substring(0, 60) + '...' : mediaURL,
-          enabled: false
-        }
-      ]
+    if (isImage) {
+      var imageActions = []
 
-      imageActions.push({
-        label: l('viewImage'),
-        click: function () {
-          webviews.update(tabs.getSelected(), mediaURL)
-        }
-      })
-
-      if (!currentTab.private) {
+      // View Image: a picture on a page, in this tab; not the picture the tab already shows on its own
+      if (mediaURL !== currentTab.url) {
         imageActions.push({
-          label: l('openImageInNewTab'),
+          label: l('viewImage'),
           click: function () {
-            browserUI.addTab(tabs.add({ url: mediaURL }), { enterEditMode: false, openInBackground: openInBackground })
+            webviews.update(tabs.getSelected(), mediaURL)
           }
         })
       }
 
       imageActions.push({
-        label: l('openImageInNewPrivateTab'),
+        label: l('openImageInNewTab'),
         click: function () {
-          browserUI.addTab(tabs.add({ url: mediaURL, private: true }), { enterEditMode: false, openInBackground: openInBackground })
+          browserUI.addTab(tabs.add({ url: mediaURL, private: currentTab.private }), { enterEditMode: false, openInBackground: openInBackground })
         }
       })
 
@@ -181,6 +173,41 @@ const webviewMenu = {
           webviews.callAsync(tabs.getSelected(), 'downloadURL', [mediaURL])
         }
       })
+
+      // the rest as Brave's: Copy Image, Copy Image Address, Copy Text from Image, Create QR Code for This Image
+      imageActions.push({
+        label: l('copyImage'),
+        click: function () {
+          webviews.callAsync(tabs.getSelected(), 'copyImageAt', [data.x, data.y])
+        }
+      })
+
+      if (!mediaURL.startsWith('blob:')) {
+        imageActions.push({
+          label: l('copyImageAddress'),
+          click: function () {
+            ipc.send('clipboardWriteItem', { 'text/plain': mediaURL })
+          }
+        })
+      }
+
+      // macOS reads the words in the picture (main/miniImageText.js)
+      if (window.platformType === 'mac') {
+        const tabId = tabs.getSelected()
+        imageActions.push({
+          label: l('copyTextFromImage'),
+          click: function () {
+            ipc.send('copyTextFromImage', { tabId: tabId, x: data.x, y: data.y })
+          }
+        })
+      }
+
+      if (require('qrCode.js').can(mediaURL)) {
+        imageActions.push({
+          label: l('qrCodeForImage'),
+          click: () => setTimeout(() => require('qrCode.js').show(mediaURL), 0)
+        })
+      }
 
       menuSections.push(imageActions)
     }
@@ -210,14 +237,8 @@ const webviewMenu = {
 
     var clipboardActions = []
 
-    if (mediaURL && data.mediaType === 'image') {
-      clipboardActions.push({
-        label: l('copy'),
-        click: function () {
-          webviews.callAsync(tabs.getSelected(), 'copyImageAt', [data.x, data.y])
-        }
-      })
-    } else if (selection) {
+    // a picture's Copy Image is with its other items, above
+    if (selection) {
       clipboardActions.push({
         label: l('copy'),
         click: function () {
@@ -244,7 +265,8 @@ const webviewMenu = {
       })
     }
 
-    if (link || (mediaURL && !mediaURL.startsWith('blob:'))) {
+    // a picture's address is Copy Image Address, above
+    if (link || (mediaURL && data.mediaType !== 'image' && !mediaURL.startsWith('blob:'))) {
       if (link && link.startsWith('mailto:')) {
         var ematch = link.match(/(?<=mailto:)[^\?]+/)
         if (ematch) {
@@ -311,7 +333,9 @@ const webviewMenu = {
       })
     }
 
-    menuSections.push(navigationActions)
+    if (!isImage) {
+      menuSections.push(navigationActions)
+    }
 
     /* extensions' items (chrome.contextMenus) */
 
@@ -333,15 +357,28 @@ const webviewMenu = {
       menuSections.push(toMenu(extraData.extensionItems))
     }
 
-    /* inspect element */
-    menuSections.push([
-      {
-        label: l('inspectElement'),
+    /* block element, inspect element */
+    const pageActions = []
+
+    // Block Element: hides what was pressed on, and keeps it hidden on the site, as a rule in your custom filters
+    // (js/preload/default.js picks it out; main/filtering.js writes the rule)
+    if (/^https?:\/\//i.test(currentTab.url || '')) {
+      pageActions.push({
+        label: l('blockElement'),
         click: function () {
-          webviews.callAsync(tabs.getSelected(), 'inspectElement', [data.x || 0, data.y || 0])
+          webviews.callAsync(tabs.getSelected(), 'send', ['blockElement', { x: data.x || 0, y: data.y || 0, image: data.mediaType === 'image' }])
         }
+      })
+    }
+
+    pageActions.push({
+      label: l('inspectElement'),
+      click: function () {
+        webviews.callAsync(tabs.getSelected(), 'inspectElement', [data.x || 0, data.y || 0])
       }
-    ])
+    })
+
+    menuSections.push(pageActions)
 
     /* Userscripts */
 
@@ -410,7 +447,9 @@ const webviewMenu = {
       }
     })
 
-    menuSections.push([translateMenu])
+    if (!isImage) {
+      menuSections.push([translateMenu])
+    }
 
     // Electron's default menu position is sometimes wrong on Windows with a touchscreen
     var offset = webviews.getViewBounds()
@@ -426,6 +465,13 @@ const webviewMenu = {
       }
       webviewMenu.menuData = data
       webviews.callAsync(tabs.getSelected(), 'send', ['getContextMenuData', { x: data.x, y: data.y }])
+    })
+    // the rule for an element Block Element picked out, from the page: into the custom filters
+    webviews.bindIPC('blockElementRule', function (tabId, args) {
+      const rule = args[0] && args[0].rule
+      if (typeof rule === 'string' && rule.includes('##')) {
+        ipc.send('customFilters', { add: rule })
+      }
     })
     webviews.bindIPC('contextMenuData', function (tabId, args) {
       const data = webviewMenu.menuData

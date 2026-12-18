@@ -8,6 +8,12 @@ gets its line when it's merged. When a version ships, the section takes its numb
 Mini is built on [Min](https://github.com/minbrowser/min); much of its design and behaviour follows
 Search's. What Mini had at its first version is listed by area under **Mini 1.0** below.
 
+## Unreleased
+
+### Added
+- A picture's menu is Brave's, shorter: Copy Image Address, Copy Text from Image (on a Mac) and Create QR Code for This Image are new; View Image stays on a page, not on the picture's own tab.
+- Block Element, in the page's menu: hides what you pressed on, and keeps it hidden on that site through your custom filters.
+
 ## Mini 0.1.0-rc.15 (16 December 2026)
 
 ### Highlights
