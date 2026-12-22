@@ -189,6 +189,11 @@ function createView (existingViewId, id, webPreferences, boundsString, events) {
       }
     }
 
+    // Google Meet's picture-in-picture: a floating window of its own, not a tab (main/miniDocumentPip.js)
+    if (miniDocumentPip.asks(view.webContents, details)) {
+      return miniDocumentPip.open(view.webContents, details)
+    }
+
     /*
       Opening a popup with window.open() generally requires features to be set
       So if there are no features, the event is most likely from clicking on a link, which should open a new tab.
