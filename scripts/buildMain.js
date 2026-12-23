@@ -27,6 +27,7 @@ const modules = [
   'main/miniDialog.js',
   'main/miniQRCode.js',
   'main/miniImageText.js',
+  'main/miniDocumentPip.js',
   'main/miniTooltip.js',
   'main/miniSwipe.js',
   'main/miniPaneControls.js',

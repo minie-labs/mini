@@ -10,6 +10,12 @@ Search's. What Mini had at its first version is listed by area under **Mini 1.0*
 
 ## Unreleased
 
+### Added
+- Google Meet's picture-in-picture: the call in a small window that floats over every other.
+
+### Changed
+- The Touch Bar has Reload, after Back and Forward.
+
 ### Fixed
 - A link opened from another app, like Slack's sign-in, brings Mini to the front.
 
