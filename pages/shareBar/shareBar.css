@@ -1,0 +1,114 @@
+/*
+As Search's: a dark capsule at the foot of the page, a red dot, the site in bold, a pill Stop and a quiet ×. It can be dragged anywhere on the screen. It comes
+into focus where it stands and goes out of it, as the toast does. The room round it is for its shadow.
+*/
+html,
+body {
+  margin: 0;
+  background: transparent;
+  overflow: hidden;
+  font: 13px -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  -webkit-user-select: none;
+  user-select: none;
+}
+:root {
+  --ground: rgba(28, 28, 30, 0.94);
+  --ink: #ffffff;
+  --muted: rgba(255, 255, 255, 0.6);
+  --hairline: rgba(255, 255, 255, 0.12);
+  --pill: rgba(255, 255, 255, 0.14);
+  --pill-hover: rgba(255, 255, 255, 0.24);
+  --shadow: rgba(0, 0, 0, 0.35);
+}
+:root.light {
+  --ground: rgba(255, 255, 255, 0.96);
+  --ink: #171717;
+  --muted: rgba(0, 0, 0, 0.5);
+  --hairline: rgba(0, 0, 0, 0.1);
+  --pill: rgba(0, 0, 0, 0.07);
+  --pill-hover: rgba(0, 0, 0, 0.13);
+  --shadow: rgba(0, 0, 0, 0.16);
+}
+body {
+  display: block;
+  width: max-content;
+  padding: 14px 26px 22px;
+}
+#bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 40px;
+  box-sizing: border-box;
+  padding: 0 8px 0 16px;
+  border: 1px solid var(--hairline);
+  border-radius: 999px;
+  background: var(--ground);
+  color: var(--ink);
+  white-space: nowrap;
+  box-shadow: 0 8px 30px var(--shadow);
+  cursor: default;
+  /* dragged anywhere on the screen by any of it but its buttons */
+  -webkit-app-region: drag;
+  opacity: 0;
+  filter: blur(8px);
+  transform: scale(0.9);
+  transition: opacity 0.22s ease, filter 0.22s ease, transform 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.05);
+}
+#bar.shown {
+  opacity: 1;
+  filter: none;
+  transform: none;
+}
+#dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ff453a;
+  flex: none;
+}
+#text b {
+  font-weight: 600;
+}
+#text {
+  margin-right: 14px;
+}
+button {
+  font: inherit;
+  border: 0;
+  color: var(--ink);
+  background: var(--pill);
+  cursor: default;
+  outline: none;
+  -webkit-app-region: no-drag;
+}
+button:hover {
+  background: var(--pill-hover);
+}
+#stop {
+  height: 26px;
+  padding: 0 13px;
+  border-radius: 999px;
+  font-weight: 600;
+}
+#close {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+#close:hover {
+  color: var(--ink);
+  background: var(--pill);
+}
+@media (prefers-reduced-motion: reduce) {
+  #bar {
+    filter: none;
+    transform: none;
+    transition: opacity 0.2s ease;
+  }
+}

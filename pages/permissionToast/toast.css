@@ -130,24 +130,79 @@ body {
 #toast.stacked {
   flex-direction: column;
   align-items: stretch;
-  gap: 12px;
+  gap: 8px;
   height: auto;
   min-width: 380px;
-  padding: 14px 14px 12px 20px;
-  /* fully rounded, as the pill it grew from and every other toast */
-  border-radius: 28px;
+  padding: 11px 10px 9px 18px;
+  /* rounder than Search's card, not a pill's full round */
+  border-radius: 19px;
+  corner-shape: superellipse(1.4);
 }
-#toast.stacked #toast-actions .toast-button:first-child {
+#toast.stacked #toast-actions > .toast-button:first-child {
   margin-right: auto;
 }
 #toast.stacked .toast-button {
-  height: 30px;
+  height: 26px;
   padding: 0 14px;
+}
+
+/* Don't allow, a little quieter than the rest */
+#toast.stacked #toast-actions > .toast-button:first-child {
+  opacity: 0.85;
+}
+#toast.stacked #toast-actions > .toast-button:first-child:hover {
+  opacity: 1;
+}
+
+/* a button that comes out beside another while it's hovered (screen sharing's Share a Tab) */
+body.widened {
+  box-sizing: border-box;
+  text-align: right;
+}
+body.widened #toast {
+  text-align: left;
+}
+.reveal-group {
+  display: inline-flex;
+  align-items: center;
+}
+.toast-button.reveal {
+  max-width: 0;
+  padding-left: 0;
+  padding-right: 0;
+  margin-right: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: max-width 0.28s cubic-bezier(0.32, 0.72, 0, 1), padding 0.28s cubic-bezier(0.32, 0.72, 0, 1),
+    margin 0.28s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.16s ease, background-color 0.15s, color 0.15s;
+}
+.reveal-group.open .toast-button.reveal {
+  max-width: var(--out);
+  padding-left: 14px;
+  padding-right: 14px;
+  margin-right: 4px;
+  opacity: 1;
+  pointer-events: auto;
+  transition-delay: 0s, 0s, 0s, 0.08s, 0s, 0s;
+}
+/* measured as it will be when out */
+.toast-button.reveal.measuring {
+  position: absolute;
+  max-width: none;
+  padding-left: 14px;
+  padding-right: 14px;
+  visibility: hidden;
+  transition: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
   #toast,
   #toast.leaving {
     animation: none;
+  }
+  .toast-button.reveal {
+    transition: none;
   }
 }

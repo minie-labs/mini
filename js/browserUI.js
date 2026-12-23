@@ -411,6 +411,16 @@ webviews.bindEvent('did-create-popup', function (tabId, popupId, initialURL, asT
   }
 })
 
+// Share a Tab (main/screenShare.js): the tabs of the task in front, in its order
+ipc.on('screenShareTabs', function (e, requestId) {
+  ipc.send('screenShareTabsReply', requestId, tabs.get().map(tab => ({
+    id: tab.id,
+    title: tab.title,
+    url: tab.url,
+    favicon: tab.favicon ? tab.favicon.url : null
+  })))
+})
+
 webviews.bindIPC('close-window', function (tabId, args) {
   closeTab(tabId)
 })

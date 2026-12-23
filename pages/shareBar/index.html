@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; form-action 'none'" />
+    <link rel="stylesheet" href="shareBar.css" />
+  </head>
+  <!-- "meet.google.com is sharing your screen", with Stop and ×, as Search's (main/screenShare.js, screenShareBar) -->
+  <body>
+    <div id="bar">
+      <span id="dot"></span>
+      <span id="text"></span>
+      <button id="stop"></button>
+      <button id="close"><svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" /></svg></button>
+    </div>
+    <script src="shareBar.js"></script>
+  </body>
+</html>
