@@ -8,6 +8,18 @@ gets its line when it's merged. When a version ships, the section takes its numb
 Mini is built on [Min](https://github.com/minbrowser/min); much of its design and behaviour follows
 Search's. What Mini had at its first version is listed by area under **Mini 1.0** below.
 
+## Unreleased
+
+### Added
+- Share a Tab: hover Share Screen in a call's sharing toast to share one tab of the task you're in.
+- While a site shares your screen, a bar says so, with Stop; drag it anywhere on the screen.
+
+### Changed
+- Share Screen opens macOS's Share Entire Screen picker, and Share a Window its window picker, as in Search; both ask every time.
+
+### Fixed
+- Closing a tab no longer closes the tabs it opened.
+
 ## Mini 0.1.0-rc.16 (18 December 2026)
 
 ### Highlights

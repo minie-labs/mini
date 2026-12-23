@@ -1,7 +1,7 @@
 /*
 The toast's own page: shows what it's given (main/permissionToast.js): an icon, a line of text, and its
 buttons. Two of them sit in the pill beside the text, as a site's camera request; more (screen sharing:
-Don't allow, Share a Screen, Share a Window) go on a row under the text. It says how big it is so its view
+Don't allow, Share Screen, Share a Window) go on a row under the text. It says how big it is so its view
 can be fitted to it, and sends back which button was pressed.
 */
 const { ipcRenderer } = require('electron')
@@ -18,10 +18,12 @@ const toast = document.getElementById('toast')
 const actionsRow = document.getElementById('toast-actions')
 let current = null
 
+// shift: how far left of centred its view goes (widened, the toast keeps its right edge where it was)
+let shift = 0
 function reportSize () {
   requestAnimationFrame(function () {
     const box = document.body.getBoundingClientRect()
-    ipcRenderer.send('permissionToastSize', { width: Math.ceil(box.width), height: Math.ceil(box.height) })
+    ipcRenderer.send('permissionToastSize', { width: Math.ceil(box.width), height: Math.ceil(box.height), shift: shift })
   })
 }
 
@@ -32,13 +34,19 @@ ipcRenderer.on('permissionToastShow', function (e, data) {
   document.getElementById('toast-icons').innerHTML = (data.icons || []).map(k => '<svg viewBox="0 0 24 24">' + (kindIcons[k] || '') + '</svg>').join('')
   document.getElementById('toast-text').textContent = data.text
   actionsRow.replaceChildren()
+  if (reveal) clearTimeout(reveal.timer)
+  reveal = null
   ;(data.actions || []).forEach(function (action) {
     const button = document.createElement('button')
     button.type = 'button'
     button.className = 'toast-button ' + (action.style || '')
     button.textContent = action.label
     button.addEventListener('click', () => answer(action.id))
-    actionsRow.appendChild(button)
+    if (action.more) {
+      actionsRow.appendChild(revealGroup(button, action.more))
+    } else {
+      actionsRow.appendChild(button)
+    }
   })
   // more than a pill's worth of buttons: a card, the buttons on their own row
   toast.classList.toggle('stacked', (data.actions || []).length > 2)
@@ -48,8 +56,66 @@ ipcRenderer.on('permissionToastShow', function (e, data) {
     void toast.offsetWidth
   }
   toast.hidden = false
+  makeRoom()
   reportSize()
 })
+
+/*
+A button with another beside it that comes out while the pointer is on it (screen sharing: Share a Tab, beside
+Share Screen). The view is made wide enough for it once, as the toast shows, the room to the toast's left
+(its view goes that much further left, so the toast itself sits where it always does); the pointer coming and
+going then only slides the button out and back, inside the page. Resizing the view as it came out made it
+flicker and stutter.
+*/
+let reveal = null // { group, more, timer }
+
+function revealGroup (button, more) {
+  const group = document.createElement('span')
+  group.className = 'reveal-group'
+  const extra = document.createElement('button')
+  extra.type = 'button'
+  extra.className = 'toast-button plain reveal'
+  extra.textContent = more.label
+  extra.tabIndex = -1
+  extra.addEventListener('click', () => answer(more.id))
+  group.append(extra, button)
+  reveal = { group, more: extra, timer: null }
+  group.addEventListener('mouseenter', expand)
+  group.addEventListener('mouseleave', () => collapse())
+  group.addEventListener('focusin', expand)
+  group.addEventListener('focusout', () => collapse())
+  return group
+}
+
+// the room for it, as the toast shows: measured as it will be when out
+function makeRoom () {
+  document.body.style.width = ''
+  document.body.classList.remove('widened')
+  shift = 0
+  if (!reveal) return
+  reveal.more.classList.add('measuring')
+  const out = Math.ceil(reveal.more.getBoundingClientRect().width)
+  reveal.more.classList.remove('measuring')
+  reveal.more.style.setProperty('--out', out + 'px')
+  const room = out + 4
+  const body = document.body.getBoundingClientRect()
+  document.body.style.width = (Math.ceil(body.width) + room) + 'px'
+  document.body.classList.add('widened')
+  shift = -Math.round(room / 2)
+}
+
+function expand () {
+  if (!reveal) return
+  clearTimeout(reveal.timer)
+  reveal.group.classList.add('open')
+}
+
+function collapse () {
+  if (!reveal) return
+  clearTimeout(reveal.timer)
+  const r = reveal
+  r.timer = setTimeout(() => r.group.classList.remove('open'), 140)
+}
 
 function answer (action) {
   if (!current) {

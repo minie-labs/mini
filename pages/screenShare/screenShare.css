@@ -1,0 +1,192 @@
+/* Share a Tab: a card over a soft scrim, in the dialog's palette (pages/dialog/dialog.css) */
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: transparent;
+  overflow: hidden;
+  font: 13px -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  -webkit-user-select: none;
+  user-select: none;
+}
+:root {
+  --ground: #ffffff;
+  --ink: #171717;
+  --muted: #737373;
+  --hover: rgba(0, 0, 0, 0.05);
+  --chosen: rgba(0, 0, 0, 0.07);
+  --edge: rgba(0, 0, 0, 0.1);
+  --shadow: rgba(0, 0, 0, 0.18);
+  --scrim: rgba(0, 0, 0, 0.12);
+  --tile: rgba(0, 0, 0, 0.05);
+}
+:root.dark {
+  --ground: #262626;
+  --ink: #ededed;
+  --muted: #a3a3a3;
+  --hover: rgba(255, 255, 255, 0.06);
+  --chosen: rgba(255, 255, 255, 0.1);
+  --edge: rgba(255, 255, 255, 0.12);
+  --shadow: rgba(0, 0, 0, 0.5);
+  --scrim: rgba(0, 0, 0, 0.32);
+  --tile: rgba(255, 255, 255, 0.08);
+}
+#scrim {
+  position: fixed;
+  inset: 0;
+  background: var(--scrim);
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+body.shown #scrim {
+  opacity: 1;
+}
+body.leaving #scrim {
+  opacity: 0;
+  transition-duration: 0.12s;
+}
+#card {
+  position: absolute;
+  box-sizing: border-box;
+  width: 380px;
+  max-width: calc(100vw - 32px);
+  padding: 18px 10px 12px;
+  border-radius: 22px;
+  corner-shape: superellipse(1.4);
+  background: var(--ground);
+  color: var(--ink);
+  box-shadow: 0 0 0 0.5px var(--edge), 0 18px 50px var(--shadow), 0 2px 8px rgba(0, 0, 0, 0.08);
+  animation: card-in 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+#card[hidden] {
+  display: none;
+}
+body.leaving #card {
+  animation: card-out 0.12s cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+@keyframes card-in {
+  from { opacity: 0; transform: translateY(6px) scale(0.97); }
+}
+@keyframes card-out {
+  to { opacity: 0; transform: translateY(4px) scale(0.98); }
+}
+#title {
+  padding: 0 8px 10px;
+  font-size: 14px;
+  font-weight: 600;
+}
+#tabs {
+  max-height: min(360px, calc(100vh - 160px));
+  overflow-y: auto;
+  outline: none;
+}
+.tab {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 8px;
+  border-radius: 12px;
+  corner-shape: superellipse(1.4);
+  cursor: default;
+  transition: background-color 0.12s;
+}
+.tab:hover {
+  background: var(--hover);
+}
+.tab.chosen {
+  background: var(--chosen);
+}
+.tab.off {
+  opacity: 0.45;
+}
+.tab.off:hover {
+  background: transparent;
+}
+.icon {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  corner-shape: superellipse(1.4);
+  background: var(--tile);
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+.icon img {
+  width: 16px;
+  height: 16px;
+}
+.words {
+  flex: 1;
+  min-width: 0;
+}
+.name,
+.host {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.host {
+  margin-top: 1px;
+  color: var(--muted);
+  font-size: 11.5px;
+}
+.badge {
+  flex: none;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--tile);
+  color: var(--muted);
+  font-size: 11px;
+}
+#buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 0 6px;
+}
+.button {
+  height: 30px;
+  padding: 0 16px;
+  border: none;
+  border-radius: 999px;
+  background: var(--hover);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 500;
+  outline: none;
+  cursor: default;
+  transition: background-color 0.15s, opacity 0.15s, transform 0.1s;
+}
+.button:hover {
+  background: var(--edge);
+}
+.button.primary {
+  background: var(--ink);
+  color: var(--ground);
+}
+.button.primary:hover {
+  opacity: 0.86;
+}
+.button:active {
+  transform: scale(0.96);
+}
+.button:disabled {
+  opacity: 0.4;
+  transform: none;
+}
+body.keyboard .button:focus-visible {
+  box-shadow: 0 0 0 2px rgba(10, 132, 255, 0.6);
+}
+@media (prefers-reduced-motion: reduce) {
+  #card,
+  body.leaving #card {
+    animation: none;
+  }
+}

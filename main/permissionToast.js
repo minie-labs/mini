@@ -26,7 +26,8 @@ const permissionToast = {
     const width = Math.min(size.width, pageBounds.width)
     const height = size.height
     view.setBounds({
-      x: Math.round(pageBounds.x + (pageBounds.width - width) / 2),
+      // shift: wider to the left only, as a button comes out (pages/permissionToast)
+      x: Math.round(pageBounds.x + (pageBounds.width - width) / 2 + (Number(size.shift) || 0)),
       y: Math.round(pageBounds.y + pageBounds.height - height),
       width: Math.round(width),
       height: Math.round(height)

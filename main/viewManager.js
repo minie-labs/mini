@@ -3,6 +3,42 @@ var viewStateMap = {} // id: view state
 
 var temporaryPopupViews = {} // id: view
 
+/*
+Closing a tab that opened others (a link to a new tab, a sign-in pop-up) closed them with it: Electron destroys
+every page a page opened along with it. So a page whose tabs are still open is set aside instead, blank, silent
+and out of sight, and destroyed once the last of them closes.
+*/
+const openedPages = new WeakMap() // a page's webContents -> the webContents it opened, still open
+function opensStillOpen (contents) {
+  const opened = openedPages.get(contents)
+  if (!opened) return false
+  opened.forEach(c => { if (c.isDestroyed()) opened.delete(c) })
+  return opened.size > 0
+}
+function noteOpened (opener, contents) {
+  if (!opener || opener.isDestroyed()) return
+  if (!openedPages.has(opener)) openedPages.set(opener, new Set())
+  openedPages.get(opener).add(contents)
+}
+// set aside until what it opened has closed, then destroyed (and so, in turn, the page that opened it)
+function closeOpenerPage (contents) {
+  if (!opensStillOpen(contents)) {
+    contents.destroy()
+    return
+  }
+  try {
+    contents.setAudioMuted(true)
+    contents.stop()
+    contents.loadURL('about:blank').catch(() => {})
+  } catch (e) {}
+  // once the last closes: destroyed, which ends a page that opened this one in turn, if set aside too
+  openedPages.get(contents).forEach(function (child) {
+    child.once('destroyed', function () {
+      if (!contents.isDestroyed() && !opensStillOpen(contents)) contents.destroy()
+    })
+  })
+}
+
 // rate limit on "open in app" requests
 var globalLaunchRequests = 0
 
@@ -134,6 +170,8 @@ function createView (existingViewId, id, webPreferences, boundsString, events) {
     view.webContents.on(event, function (e) {
       // in a small window, it's no window's tab (main/miniSmallWindow.js hears it)
       if (view.small) return
+      // its tab closed, the page set aside until what it opened closes (closeOpenerPage): no tab to tell
+      if (viewMap[id] !== view) return
       var args = Array.prototype.slice.call(arguments).slice(1)
 
       const eventTarget = getWindowFromViewContents(view.webContents) || windows.getCurrent()
@@ -213,6 +251,7 @@ function createView (existingViewId, id, webPreferences, boundsString, events) {
       action: 'allow',
       createWindow: function (options) {
         const openerURL = viewAlive(openerView) ? openerView.webContents.getURL() : ''
+        if (viewAlive(openerView)) noteOpened(openerView.webContents, options.webContents)
         const view = createWebContentsView(getDefaultViewWebPreferences(), options.webContents,
           openerURL.startsWith('mini:') && details.url?.startsWith('mini:') ? details.url : null)
 
@@ -313,6 +352,8 @@ function createView (existingViewId, id, webPreferences, boundsString, events) {
       miniSmallWindow.message(miniSmallWindow.of(view), channel, data)
       return
     }
+    // set aside, its tab closed (closeOpenerPage)
+    if (viewMap[id] !== view) return
     // the swipe disc is the main process's own (main/miniSwipe.js)
     if (channel === 'swipe-pull') {
       return
@@ -496,7 +537,7 @@ function destroyView (id) {
   const view = viewMap[id]
   delete viewMap[id]
   delete viewStateMap[id]
-  if (view.webContents && !view.webContents.isDestroyed()) view.webContents.destroy()
+  if (view.webContents && !view.webContents.isDestroyed()) closeOpenerPage(view.webContents)
 }
 
 // a view whose page is still there

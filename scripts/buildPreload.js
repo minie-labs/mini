@@ -10,6 +10,7 @@ const modules = [
   'js/preload/userscripts.js',
   'js/preload/swipe.js',
   'js/preload/pageQuestions.js',
+  'js/preload/screenShare.js',
   'js/preload/textExtractor.js',
   'js/preload/readerDetector.js',
   'js/preload/siteUnbreak.js',

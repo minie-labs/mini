@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: https: http:; base-uri 'none'; form-action 'none'" />
+    <link rel="stylesheet" href="screenShare.css" />
+  </head>
+  <!--
+  Share a Tab (main/screenShare.js puts this page over the window): the tabs of the task you're in, one to
+  pick, then Share; Cancel, Esc or a click off the card shares nothing.
+  -->
+  <body>
+    <div id="scrim"></div>
+    <div id="card" hidden role="dialog" aria-labelledby="title">
+      <div id="title"></div>
+      <div id="tabs" role="listbox" aria-labelledby="title" tabindex="-1"></div>
+      <div id="buttons">
+        <button type="button" class="button" id="cancel"></button>
+        <button type="button" class="button primary" id="share"></button>
+      </div>
+    </div>
+    <script src="screenShare.js"></script>
+  </body>
+</html>
