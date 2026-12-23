@@ -646,6 +646,7 @@ app.whenReady().then(function () {
         url: global.URLToOpen
       })
       global.URLToOpen = null
+      bringForward(newWin)
     }
   })
 
@@ -655,11 +656,28 @@ app.whenReady().then(function () {
   createDockMenu()
 })
 
-app.on('open-url', function (e, url) {
-  if (appIsReady) {
-    sendIPCToWindow(windows.getCurrent(), 'addTab', {
-      url: url
+/*
+A link opened from another app (Slack, Mail, a sign-in button), or handed over from another device: in a new
+tab, and Mini in front with it, as Search does. macOS doesn't always bring a running app forward for a link,
+so it only showed in the menu bar. With every window closed, one opens for it.
+*/
+function openURLFromElsewhere (url) {
+  if (windows.getCurrent()) {
+    sendIPCToWindow(windows.getCurrent(), 'addTab', { url })
+    bringForward(windows.getCurrent())
+  } else {
+    const win = createWindow({ opening: true })
+    getWindowWebContents(win)?.once('did-finish-load', () => {
+      sendIPCToWindow(win, 'addTab', { url })
+      bringForward(win)
     })
+  }
+}
+
+app.on('open-url', function (e, url) {
+  e.preventDefault()
+  if (appIsReady) {
+    openURLFromElsewhere(url)
   } else {
     global.URLToOpen = url // this will be handled later in the createWindow callback
   }
@@ -669,9 +687,7 @@ app.on('open-url', function (e, url) {
 app.on('continue-activity', function(e, type, userInfo, details) {
   if (type === 'NSUserActivityTypeBrowsingWeb' && details.webpageURL) {
     e.preventDefault()
-    sendIPCToWindow(windows.getCurrent(), 'addTab', {
-      url: details.webpageURL
-    })
+    openURLFromElsewhere(details.webpageURL)
   }
 })
 
