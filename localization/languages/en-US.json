@@ -248,6 +248,8 @@
     "ssTabSleep30": "30 minutes",
     "ssTabSleep60": "An hour",
     "ssTabSleep240": "4 hours",
+    "ssTabSleep720": "12 hours",
+    "ssTabSleep1440": "24 hours",
     "ssSearchGroup": "Search",
     "ssCustomBangsGroup": "Custom bangs",
     "ssCustomBangs": "Your own ! commands",

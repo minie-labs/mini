@@ -427,7 +427,7 @@ tabSleepSwitch.addEventListener('change', function () {
 })
 
 settings.get('tabSleepAfter', function (value) {
-  tabSleepInput.value = [15, 30, 60, 240].includes(value) ? value : 60
+  tabSleepInput.value = [15, 30, 60, 240, 720, 1440].includes(value) ? value : 720
 })
 
 tabSleepInput.addEventListener('change', function () {

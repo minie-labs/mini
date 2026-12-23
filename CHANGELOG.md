@@ -8,7 +8,7 @@ gets its line when it's merged. When a version ships, the section takes its numb
 Mini is built on [Min](https://github.com/minbrowser/min); much of its design and behaviour follows
 Search's. What Mini had at its first version is listed by area under **Mini 1.0** below.
 
-## Mini 0.1.0-rc.17 (23 December 2026)
+## Unreleased
 
 ### Highlights
 
@@ -24,6 +24,7 @@ Search's. What Mini had at its first version is listed by area under **Mini 1.0*
 ### Changed
 - Share Screen opens macOS's Share Entire Screen picker, and Share a Window its window picker, as in Search; both ask every time.
 - The Touch Bar has Reload, after Back and Forward.
+- Tabs can sleep after 12 or 24 hours, and 12 hours is now the default.
 
 ### Fixed
 - Closing a tab no longer closes the tabs it opened.
