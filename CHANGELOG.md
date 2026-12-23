@@ -13,12 +13,15 @@ Search's. What Mini had at its first version is listed by area under **Mini 1.0*
 ### Added
 - Share a Tab: hover Share Screen in a call's sharing toast to share one tab of the task you're in.
 - While a site shares your screen, a bar says so, with Stop; drag it anywhere on the screen.
+- Google Meet's picture-in-picture: the call in a small window that floats over every other.
 
 ### Changed
 - Share Screen opens macOS's Share Entire Screen picker, and Share a Window its window picker, as in Search; both ask every time.
+- The Touch Bar has Reload, after Back and Forward.
 
 ### Fixed
 - Closing a tab no longer closes the tabs it opened.
+- A link opened from another app, like Slack's sign-in, brings Mini to the front.
 
 ## Mini 0.1.0-rc.16 (18 December 2026)
 

@@ -29,6 +29,7 @@
     "goForward": "Go Forward",
     "stopLoading": "Stop loading",
     "reloadPage": "Reload (⌥-click to reload from the server)",
+    "touchBarReload": "Reload",
     "inspectElement": "Inspect Element",
     "translatePage": "Translate Page",
     /* searchbar */

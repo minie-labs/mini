@@ -48,6 +48,65 @@ if (signInAs) {
 }
 
 /*
+Picture-in-picture for Google Meet, as Chrome has it: Meet's "Open picture-in-picture" asks for a Document
+Picture-in-Picture window (documentPictureInPicture.requestWindow) and moves its call into it. Chromium has
+the API, but Electron never makes its window ("Internal error: no window"), so Meet's button did nothing.
+Put in its place here, in the page's own world before Meet's scripts run: the
+window is a pop-up of the page's own (same origin, empty), which Mini opens as a small window that floats
+over every other (main/miniDocumentPip.js). Meet only, for now: other sites may want more of the API.
+*/
+if (process.isMainFrame && window.location.origin === 'https://meet.google.com') {
+  try {
+    electron.contextBridge.executeInMainWorld({
+      func: function (frameName) {
+        // of the same kind as Chromium's own (instanceof DocumentPictureInPicture), with its methods replaced
+        var Kind = window.DocumentPictureInPicture
+        var api = Kind ? Object.create(Kind.prototype) : new EventTarget()
+        var events = new EventTarget()
+        api.addEventListener = events.addEventListener.bind(events)
+        api.removeEventListener = events.removeEventListener.bind(events)
+        api.dispatchEvent = events.dispatchEvent.bind(events)
+        var current = null
+        var onenter = null
+        var open = function () { return current && !current.closed ? current : null }
+        Object.defineProperty(api, 'window', { get: open })
+        Object.defineProperty(api, 'onenter', {
+          get: function () { return onenter },
+          set: function (fn) {
+            if (onenter) api.removeEventListener('enter', onenter)
+            onenter = typeof fn === 'function' ? fn : null
+            if (onenter) api.addEventListener('enter', onenter)
+          }
+        })
+        api.requestWindow = function (options) {
+          options = options || {}
+          // as Chrome: only on a click or key press, and one window at a time (a second replaces the first)
+          if (navigator.userActivation && !navigator.userActivation.isActive) {
+            return Promise.reject(new DOMException('Document Picture-in-Picture requires user activation', 'NotAllowedError'))
+          }
+          if (open()) open().close()
+          var width = Math.round(Number(options.width) || 0)
+          var height = Math.round(Number(options.height) || 0)
+          var features = 'popup' + (width > 0 ? ',width=' + width : '') + (height > 0 ? ',height=' + height : '')
+          var win = window.open('', frameName, features)
+          if (!win) {
+            return Promise.reject(new DOMException('The picture-in-picture window could not be opened', 'NotAllowedError'))
+          }
+          current = win
+          try { win.document.title = document.title } catch (e) {}
+          var event = new Event('enter')
+          Object.defineProperty(event, 'window', { value: win })
+          api.dispatchEvent(event)
+          return Promise.resolve(win)
+        }
+        Object.defineProperty(window, 'documentPictureInPicture', { configurable: true, enumerable: true, value: api })
+      },
+      args: ['mini-document-pip']
+    })
+  } catch (e) {}
+}
+
+/*
 Google Chrome among the browser's brands (navigator.userAgentData) on the Chrome Web Store, or it says to
 switch to Chrome; its requests say the same (main/UASwitcher.js). In the page's own world, before its
 scripts run.
