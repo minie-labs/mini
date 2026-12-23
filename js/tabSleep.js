@@ -17,7 +17,7 @@ const urlParser = require('util/urlParser.js')
 const checkEvery = 60 * 1000
 const perCheck = 4
 let on = true
-let afterMinutes = 60
+let afterMinutes = 720 // 12 hours, unless another is chosen
 
 /*
 One of Mini's own pages (Settings, History, Bookmarks, Downloads, What's New, a new tab): a mini:// page that isn't
@@ -76,7 +76,7 @@ module.exports = {
       on = value !== false
     })
     settings.listen('tabSleepAfter', function (value) {
-      afterMinutes = (typeof value === 'number' && value > 0) ? value : 60
+      afterMinutes = (typeof value === 'number' && value > 0) ? value : 720
     })
     setInterval(putToSleep, checkEvery)
   }
