@@ -222,5 +222,15 @@ module.exports = {
     ipc.on('goForward', function () {
       webviews.callAsync(tabs.getSelected(), 'goForward')
     })
+
+    // the Touch Bar's Reload, as ⌘R: an error page loads its original address again rather than itself
+    ipc.on('reload', function () {
+      const tab = tabs.get(tabs.getSelected())
+      if (tab.url.startsWith(webviews.internalPages.error)) {
+        webviews.update(tab.id, new URL(tab.url).searchParams.get('url'))
+      } else {
+        webviews.callAsync(tab.id, 'reload')
+      }
+    })
   }
 }

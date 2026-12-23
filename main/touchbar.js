@@ -32,12 +32,22 @@ function buildTouchBar () {
           sendIPCToWindow(windows.getCurrent(), 'goForward')
         }
       }),
+      new TouchBarSpacer({ size: 'small' }),
+      // reloads the page, as ⌘R does (js/menuRenderer.js)
+      new TouchBarButton({
+        accessibilityLabel: l('touchBarReload'),
+        icon: getTouchBarIcon('NSImageNameTouchBarRefreshTemplate'),
+        click: function () {
+          sendIPCToWindow(windows.getCurrent(), 'reload')
+        }
+      }),
       new TouchBarSpacer({ size: 'flexible' }),
       new TouchBarButton({
         icon: getTouchBarIcon('NSImageNameTouchBarSearchTemplate'),
         iconPosition: 'left',
-        // TODO this is really hacky, find a better way to set the size
-        label: '    ' + l('searchbarPlaceholder') + '                     ',
+        // padded with spaces to look like a field (TODO: a better way to set the size). Kept short enough that
+        // Reload, + and View Tasks still fit: macOS leaves off whatever doesn't fit on the Touch Bar
+        label: '  ' + l('searchbarPlaceholder') + '        ',
         click: function () {
           sendIPCToWindow(windows.getCurrent(), 'openEditor')
         }
