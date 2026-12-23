@@ -10,6 +10,12 @@ Search's. What Mini had at its first version is listed by area under **Mini 1.0*
 
 ## Unreleased
 
+### Highlights
+
+- `carbon:new-tab` **Share a Tab**: Share one tab of your task in a call, or the whole screen or a window through macOS's own picker, which asks every time.
+- `carbon:view` **A sharing bar**: While a site shares your screen, a bar says so, with Stop, and you can drag it anywhere.
+- `carbon:open-panel-top` **Meet floats**: Google Meet's picture-in-picture puts the call in a small window above every other.
+
 ### Added
 - Share a Tab: hover Share Screen in a call's sharing toast to share one tab of the task you're in.
 - While a site shares your screen, a bar says so, with Stop; drag it anywhere on the screen.
