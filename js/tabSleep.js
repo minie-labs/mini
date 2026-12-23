@@ -77,6 +77,8 @@ module.exports = {
     })
     settings.listen('tabSleepAfter', function (value) {
       afterMinutes = (typeof value === 'number' && value > 0) ? value : 720
+      // 15 minutes, no longer offered (pages/settings): the shortest there is now
+      if (afterMinutes < 30) afterMinutes = 30
     })
     setInterval(putToSleep, checkEvery)
   }
