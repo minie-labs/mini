@@ -16,6 +16,9 @@ Search's. What Mini had at its first version is listed by area under **Mini 1.0*
 ### Changed
 - The Touch Bar has Reload, after Back and Forward.
 
+### Fixed
+- A link opened from another app, like Slack's sign-in, brings Mini to the front.
+
 ## Mini 0.1.0-rc.16 (18 December 2026)
 
 ### Highlights
