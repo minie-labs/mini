@@ -427,7 +427,9 @@ tabSleepSwitch.addEventListener('change', function () {
 })
 
 settings.get('tabSleepAfter', function (value) {
-  tabSleepInput.value = [15, 30, 60, 240, 720, 1440].includes(value) ? value : 720
+  // 15 minutes, no longer offered: the shortest there is now
+  if (value === 15) value = 30
+  tabSleepInput.value = [30, 60, 240, 720, 1440].includes(value) ? value : 720
 })
 
 tabSleepInput.addEventListener('change', function () {
