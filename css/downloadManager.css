@@ -277,6 +277,51 @@ its own ring while it comes in, a magnifier once it's done. Its frame and arrow 
   fill: currentColor;
   stroke: none;
 }
+.download-pause {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  margin-left: -2px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  outline: none;
+}
+.download-pause[hidden] {
+  display: none;
+}
+.download-pause:hover {
+  background: var(--wash);
+  color: var(--ink);
+}
+.download-pause svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.download-pause .download-play-mark {
+  display: none;
+  fill: currentColor;
+  stroke: none;
+}
+/* paused: the bars in blue; pointed at, a play mark: Resume */
+.download-pause.paused {
+  color: #0a84ff;
+}
+.download-pause.paused:hover .download-pause-bars {
+  display: none;
+}
+.download-pause.paused:hover .download-play-mark {
+  display: inline;
+}
 .download-row.done .download-action svg {
   width: 15px;
   height: 15px;

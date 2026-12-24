@@ -23,6 +23,10 @@ const clear = document.getElementById('clear')
 const ARROW = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8V16"/><path d="M8.75 12.75C8.75 12.75 11.15 16 12 16C12.85 16 15.25 12.75 15.25 12.75"/></svg>'
 const FILE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2.5H8C6.3 2.5 5 3.8 5 5.5V18.5C5 20.2 6.3 21.5 8 21.5H16C17.7 21.5 19 20.2 19 18.5V7.5L14 2.5Z"/><path d="M14 2.5V7.5H19"/></svg>'
 const FILE_GONE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2.5H8C6.3 2.5 5 3.8 5 5.5V13M10 21.5H16C17.7 21.5 19 20.2 19 18.5V7.5L14 2.5Z"/><path d="M14 2.5V7.5H19"/><circle cx="5.5" cy="18.5" r="3" fill="currentColor" stroke="none"/></svg>'
+// Pause at the row's right end, as the popover's: two bars; paused, pointed at, a play mark (Resume)
+const PAUSE_BUTTON = '<svg viewBox="0 0 24 24" aria-hidden="true"><g class="pause-bars"><path d="M9.5 8V16"/><path d="M14.5 8V16"/></g>' +
+  '<path class="play-mark" d="M9.5 7.8V16.2C9.5 16.9 10.3 17.3 10.9 16.9L16.8 12.8C17.3 12.4 17.3 11.6 16.8 11.2L10.9 7.1C10.3 6.7 9.5 7.1 9.5 7.8Z"/></svg>'
+const CANCEL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8L16 16"/><path d="M16 8L8 16"/></svg>'
 const MAGNIFIER = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16L20 20"/></svg>'
 
 let all = []
@@ -77,15 +81,22 @@ function fillCurrent (row, d) {
   bar.querySelector('i').style.width = total ? Math.min(100, received / total * 100) + '%' : ''
   line.querySelector('.what').textContent = (d.paused ? l('downloadPaused') : l('downloadDownloading')) + ' · ' +
     (total ? l('downloadProgress').replace('%r', sizeString(received)).replace('%t', sizeString(total)) : sizeString(received))
+  // Cancel, then Pause at the right end
   let buttons = row.querySelector('.buttons')
   if (!buttons) {
     buttons = document.createElement('span')
     buttons.className = 'buttons'
-    buttons.innerHTML = '<button class="pause"></button><button class="cancel"></button>'
-    row.querySelector('.words').appendChild(buttons)
+    buttons.innerHTML = '<button class="cancel" tabindex="-1">' + CANCEL + '</button><button class="pause" tabindex="-1">' + PAUSE_BUTTON + '</button>'
+    const cancel = buttons.querySelector('.cancel')
+    cancel.title = l('downloadCancel')
+    cancel.setAttribute('aria-label', l('downloadCancel'))
+    row.appendChild(buttons)
   }
-  buttons.querySelector('.pause').textContent = d.paused ? l('downloadResume') : l('downloadPause')
-  buttons.querySelector('.cancel').textContent = l('downloadCancel')
+  const pause = buttons.querySelector('.pause')
+  const pauseLabel = d.paused ? l('downloadResume') : l('downloadPause')
+  pause.classList.toggle('paused', !!d.paused)
+  pause.title = pauseLabel
+  pause.setAttribute('aria-label', pauseLabel)
 }
 
 function fillCompleted (row, d) {

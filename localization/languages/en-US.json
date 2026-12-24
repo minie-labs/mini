@@ -365,6 +365,8 @@
     "ssDownloadFolderChange": "Change…",
     "ssDownloadFolderChoose": "Choose",
     "ssDownloadAsk": "Ask where to save each file",
+    "ssDownloadCache": "Keep downloads in the cache",
+    "ssDownloadCacheSub": "A temporary copy Mini clears in time: the same link again is instant, but takes the space twice until then",
     "ssDownloadAskSub": "A save sheet for every download",
     "ssResetAll": "Reset All Settings",
     "ssResetAllSub": "Back to how Mini comes; bookmarks, history and passwords stay",

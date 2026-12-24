@@ -123,7 +123,31 @@ function downloadLink (item) {
   return (chain && chain[0]) || item.getURL()
 }
 
+/*
+Keep downloads in the cache (Settings › General › Downloads), off unless turned on: Chromium keeps a copy of a
+download in its web cache as it does a page's, so a file deleted stayed there (a 95 MB .rpm took 95 MB again in
+Cache_Data), and the same link opened again came from that copy at once. Off, once a download ends (done,
+stopped or failed), the cache of the sites it came from is cleared: its own copy, and what else of those sites
+is kept, fetched again when next needed. Browsing's cache is left as it is.
+*/
+function dropCachedCopy (item, ses) {
+  item.once('done', function () {
+    if (settings.get('downloadCache') === true || !ses || typeof ses.clearData !== 'function') return
+    const origins = new Set()
+    const chain = (item.getURLChain && item.getURLChain()) || []
+    chain.concat(item.getURL()).forEach(function (url) {
+      try {
+        const u = new URL(url)
+        if (u.protocol === 'http:' || u.protocol === 'https:') origins.add(u.origin)
+      } catch (e) {}
+    })
+    if (!origins.size) return
+    ses.clearData({ dataTypes: ['cache'], origins: Array.from(origins) }).catch(e => console.warn('download cache', e))
+  })
+}
+
 function downloadHandler (event, item, webContents) {
+  dropCachedCopy(item, (webContents && !webContents.isDestroyed() && webContents.session) || this)
   let sourceWindow = windows.windowFromContents(webContents)?.win
   if (!sourceWindow) {
     sourceWindow = windows.getCurrent()
