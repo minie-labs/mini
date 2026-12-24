@@ -47,6 +47,10 @@ function timeLeftString (seconds) {
 const RING = 2 * Math.PI * 9.25 // a ring's length (r 9.25 in the 24 grid)
 const ARROW = '<g class="downloads-arrow"><path d="M12 7.5V16"/><path d="M8.75 12.75C8.75 12.75 11.15 16 12 16C12.85 16 15.25 12.75 15.25 12.75"/></g>'
 const STOP = '<rect class="download-stop-mark" x="9.5" y="9.5" width="5" height="5" rx="1"/>'
+// Pause, at the row's right end while one comes in: two bars; paused, the bars stay, and pointed at, a play
+// mark shows it resumes (css/downloadManager.css)
+const PAUSE_BUTTON = '<svg viewBox="0 0 24 24" aria-hidden="true"><g class="download-pause-bars"><path d="M9.5 8V16"/><path d="M14.5 8V16"/></g>' +
+  '<path class="download-play-mark" d="M9.5 7.8V16.2C9.5 16.9 10.3 17.3 10.9 16.9L16.8 12.8C17.3 12.4 17.3 11.6 16.8 11.2L10.9 7.1C10.3 6.7 9.5 7.1 9.5 7.8Z"/></svg>'
 const MAGNIFIER = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16L20 20"/></svg>'
 const FILE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2.5H8C6.3 2.5 5 3.8 5 5.5V18.5C5 20.2 6.3 21.5 8 21.5H16C17.7 21.5 19 20.2 19 18.5V7.5L14 2.5Z"/><path d="M14 2.5V7.5H19"/></svg>'
 function ringSVG (inner) {
@@ -334,10 +338,15 @@ const downloadManager = {
     action.type = 'button'
     action.className = 'download-action'
     action.tabIndex = -1
-    row.append(icon, words, action)
+    const pause = document.createElement('button')
+    pause.type = 'button'
+    pause.className = 'download-pause'
+    pause.tabIndex = -1
+    pause.innerHTML = PAUSE_BUTTON
+    row.append(icon, words, action, pause)
 
     row.addEventListener('click', function (e) {
-      if (e.target.closest('.download-action')) return
+      if (e.target.closest('.download-action, .download-pause')) return
       downloadManager.openFile(path)
     })
     row.addEventListener('dragstart', function (e) {
@@ -358,7 +367,13 @@ const downloadManager = {
         ipc.invoke('showItemInFolder', path)
       }
     })
-    downloadManager.rows[path] = { row, icon, name, line, action, kind: null }
+    pause.addEventListener('click', function (e) {
+      e.stopPropagation()
+      const item = downloadManager.items[path]
+      if (!item || item.status !== 'progressing') return
+      ipc.send(item.paused ? 'resumeDownload' : 'pauseDownload', path)
+    })
+    downloadManager.rows[path] = { row, icon, name, line, action, pause, kind: null }
     return row
   },
   drawRow: function (path) {
@@ -381,6 +396,15 @@ const downloadManager = {
       parts.icon.innerHTML = FILE
     }
 
+    // Pause or Resume while it comes in; none once it's done
+    const coming = item.status === 'progressing'
+    parts.pause.hidden = !coming
+    parts.pause.classList.toggle('paused', coming && !!item.paused)
+    const pauseLabel = item.paused ? l('downloadResume') : l('downloadPause')
+    if (parts.pause.title !== pauseLabel) {
+      parts.pause.title = pauseLabel
+      parts.pause.setAttribute('aria-label', pauseLabel)
+    }
     if (item.status === 'progressing') {
       const total = item.size.total
       const got = sizeString(item.size.received)
@@ -391,10 +415,10 @@ const downloadManager = {
       if (parts.kind !== 'stop') {
         parts.kind = 'stop'
         parts.action.innerHTML = ringSVG(STOP)
-        parts.action.title = l('downloadStop')
-        parts.action.setAttribute('aria-label', l('downloadStop'))
+        parts.action.title = l('downloadCancel')
+        parts.action.setAttribute('aria-label', l('downloadCancel'))
       }
-      parts.action.classList.toggle('indeterminate', !total)
+      parts.action.classList.toggle('indeterminate', !total && !item.paused)
       parts.action.classList.add('downloading')
       fillRing(parts.action.querySelector('.downloads-ring'), total ? item.size.received / total : 0)
     } else if (item.status === 'completed') {
