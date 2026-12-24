@@ -17,7 +17,7 @@ function tellPaused (path) {
       name: path.split(/[\\/]/).pop(),
       status: 'progressing',
       paused: item.isPaused(),
-      url: item.getURL(),
+      url: downloadLink(item),
       size: { received: item.getReceivedBytes(), total: item.getTotalBytes() }
     })
   })
@@ -113,6 +113,16 @@ function isAttachment (header) {
   return /^\s*attache*?ment/i.test(header)
 }
 
+/*
+A download's address, as Copy Address gives it: the one asked for, before any redirect (as Chrome's). The one it
+was redirected to is often signed to last minutes (a GitHub release's file goes to release-assets.githubusercontent.com
+with an expiry), and copied, it soon stopped working.
+*/
+function downloadLink (item) {
+  const chain = item.getURLChain ? item.getURLChain() : []
+  return (chain && chain[0]) || item.getURL()
+}
+
 function downloadHandler (event, item, webContents) {
   let sourceWindow = windows.windowFromContents(webContents)?.win
   if (!sourceWindow) {
@@ -130,7 +140,7 @@ function downloadHandler (event, item, webContents) {
     path: item.getSavePath(),
     name: item.getFilename(),
     status: 'progressing',
-    url: item.getURL(),
+    url: downloadLink(item),
     size: { received: 0, total: item.getTotalBytes() }
   })
 
@@ -150,7 +160,7 @@ function downloadHandler (event, item, webContents) {
       name: savePathFilename,
       status: state,
       paused: item.isPaused(),
-      url: item.getURL(),
+      url: downloadLink(item),
       size: { received: item.getReceivedBytes(), total: item.getTotalBytes() }
     })
   })
@@ -167,7 +177,7 @@ function downloadHandler (event, item, webContents) {
       path: item.getSavePath(),
       name: savePathFilename,
       status: state,
-      url: item.getURL(),
+      url: downloadLink(item),
       size: { received: item.getTotalBytes(), total: item.getTotalBytes() }
     })
   })

@@ -30,7 +30,7 @@ Search's. What Mini had at its first version is listed by area under **Mini 1.0*
 ### Fixed
 - Closing a tab no longer closes the tabs it opened.
 - A link opened from another app, like Slack's sign-in, brings Mini to the front.
-- Copy Address on a download, and Copy Link on the History page, copy again.
+- Copy Address on a download, and Copy Link on the History page, copy again; a download's link is the one you clicked, not where it was redirected to (often a link that expires in minutes).
 
 ## Mini 0.1.0-rc.16 (18 December 2026)
 
