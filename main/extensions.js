@@ -653,9 +653,13 @@ const miniExtensions = {
 
   // ---- tabs, for the chrome.tabs API (Mini's own tabs, in the browser UI) ----
 
+  // the browser window an extension's new tab goes to: the focused one if it's a browser window, else the one
+  // last used. Not just the focused window: an extension's own pop-up has the focus when it opens a tab
+  // (Solflare's opens its onboarding), and the tab, asked of the pop-up, never came ("The tab could not be opened")
   windowForTabs: function () {
-    const win = BaseWindow.getFocusedWindow() || windows.getAll()[0]
-    return win || null
+    const focused = BaseWindow.getFocusedWindow()
+    if (focused && windows.getAll().includes(focused)) return focused
+    return windows.getCurrent() || windows.getAll()[0] || null
   },
   waitForNewView: async function (before) {
     for (let i = 0; i < 60; i++) {
