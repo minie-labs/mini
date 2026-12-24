@@ -12,33 +12,22 @@ never runs.
 - chrome.identity (for an extension that asks for it): getRedirectURL, and launchWebAuthFlow in a sign-in window
   of Mini's, which ends at the extension's own https://<id>.chromiumapp.org/ address (main/extensions.js).
   getAuthToken, Chrome's own Google sign-in, can't be had outside Chrome: it says so.
-- chrome.sidePanel, for Phantom only (SIDE_PANEL_EXTENSIONS): open puts the panel's page in Mini's side panel, a
-  column at the window's right as Brave's (main/sidePanel.js, js/sidePanel.js); close takes it away. Any other
-  extension finds no chrome.sidePanel, as in a browser without one, and keeps its own way.
+
+There's no chrome.sidePanel: an extension finds none, as in a browser without a side panel, and uses its pop-up
+(Phantom and Solflare check for it first).
 */
 const { ipcRenderer, contextBridge } = require('electron')
-
-/*
-The extensions Mini's side panel is for: Phantom, whose panel is how it's used in Brave. Others keep their own
-ways without one (Solflare, finding no chrome.sidePanel, opens its pop-up, as it's meant to). The same list is
-in main/extensions.js (sidePanelExtensions), which checks it again.
-*/
-const SIDE_PANEL_EXTENSIONS = [
-  'bfnaelmomeimhlpmgjnjophhpkkoljpa' // Phantom
-]
 
 const inWorker = process.type === 'service-worker'
 const inPage = !inWorker && typeof location !== 'undefined' && location.protocol === 'chrome-extension:'
 
 if ((inWorker || inPage) && contextBridge.executeInMainWorld) {
   contextBridge.exposeInMainWorld('__miniStandIns', {
-    authFlow: (url, interactive) => ipcRenderer.invoke('miniIdentityAuthFlow', String(url || ''), !!interactive),
-    sidePanel: (what, path) => ipcRenderer.invoke('miniSidePanel', String(what), String(path || ''))
+    authFlow: (url, interactive) => ipcRenderer.invoke('miniIdentityAuthFlow', String(url || ''), !!interactive)
   })
-  // run in the extension's own world, as text: what it needs from here comes as arguments
+  // run in the extension's own world (as text: it sees nothing of this file's)
   contextBridge.executeInMainWorld({
-    args: [SIDE_PANEL_EXTENSIONS],
-    func: function (sidePanelExtensions) {
+    func: function () {
       const chrome = globalThis.chrome
       const bridge = globalThis.__miniStandIns
       try { delete globalThis.__miniStandIns } catch (e) {}
@@ -100,51 +89,6 @@ if ((inWorker || inPage) && contextBridge.executeInMainWorld) {
           getAccounts: function (...args) { return answer(args, () => []) },
           getProfileUserInfo: function (...args) { return answer(args.filter(a => typeof a === 'function'), () => ({ email: '', id: '' })) },
           onSignInChanged: { addListener: signInChanged.addListener, removeListener: signInChanged.removeListener, hasListener: signInChanged.hasListener }
-        })
-      }
-
-      // only the extensions Mini's side panel is for (main/extensions.js, sidePanelExtensions)
-      if (wants.has('sidePanel') && sidePanelExtensions.includes(id)) {
-        const opened = event()
-        const closed = event()
-        const state = { behavior: { openPanelOnActionClick: false }, path: (manifest.side_panel && manifest.side_panel.default_path) || '', enabled: true, tabs: {} }
-        define('sidePanel', {
-          setPanelBehavior: function (behavior, ...rest) {
-            return answer(rest, () => { state.behavior = Object.assign({}, state.behavior, behavior || {}) })
-          },
-          getPanelBehavior: function (...args) { return answer(args, () => Object.assign({}, state.behavior)) },
-          setOptions: function (options, ...rest) {
-            return answer(rest, function () {
-              options = options || {}
-              const into = options.tabId != null ? (state.tabs[options.tabId] = state.tabs[options.tabId] || {}) : state
-              if (typeof options.path === 'string') into.path = options.path
-              if (typeof options.enabled === 'boolean') into.enabled = options.enabled
-            })
-          },
-          getOptions: function (options, ...rest) {
-            return answer(rest, function () {
-              const own = options && options.tabId != null ? state.tabs[options.tabId] || {} : {}
-              return { path: own.path || state.path, enabled: own.enabled !== undefined ? own.enabled : state.enabled }
-            })
-          },
-          // the panel's page, in Mini's side panel (main/sidePanel.js)
-          open: function (options, ...rest) {
-            return answer(rest, async function () {
-              const own = options && options.tabId != null ? state.tabs[options.tabId] || {} : {}
-              const path = own.path || state.path
-              if (!path) throw new Error('No side panel to open')
-              await plainly(bridge.sidePanel('open', path))
-              opened.dispatch({ windowId: options && options.windowId, tabId: options && options.tabId, path })
-            })
-          },
-          close: function (options, ...rest) {
-            return answer(rest, async function () {
-              await plainly(bridge.sidePanel('close'))
-              closed.dispatch(options || {})
-            })
-          },
-          onOpened: { addListener: opened.addListener, removeListener: opened.removeListener, hasListener: opened.hasListener },
-          onClosed: { addListener: closed.addListener, removeListener: closed.removeListener, hasListener: closed.hasListener }
         })
       }
 

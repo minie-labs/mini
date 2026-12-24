@@ -590,9 +590,8 @@ function setView (id, senderContents) {
     windows.getState(win).selectedView = id
     windows.getState(win).paneViews = null
     miniPaneControls.refresh(win)
-    // every view but the browser's was taken off: the side panel (main/sidePanel.js), the drag strip
-    // (main/miniDragStrip.js) and a toast up (main/miniToast.js) go back, on top
-    miniSidePanel.refresh(win)
+    // every view but the browser's was taken off: the drag strip (main/miniDragStrip.js) and a toast up
+    // (main/miniToast.js) go back, on top
     miniDragStrip.refresh(win)
     miniToast.raise(win)
     // the extensions' idea of the active tab follows (main/extensions.js)

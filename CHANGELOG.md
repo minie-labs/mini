@@ -10,13 +10,9 @@ Search's. What Mini had at its first version is listed by area under **Mini 1.0*
 
 ## Unreleased
 
-### Added
-
-- A side panel for Phantom, at the window's right as in Brave: drag its edge to resize it, × to close it.
-
 ### Fixed
 
-- Phantom and Solflare work: Mini now has what their background scripts reach for as they start (Chrome's sign-in redirect, a side panel, and the full set of APIs under `browser`).
+- Phantom and Solflare work: Mini now has what their background scripts reach for as they start (Chrome's sign-in redirect, and the full set of APIs under `browser`); a tab an extension's pop-up opens (Solflare's onboarding) now opens.
 
 ## Mini 0.1.0-rc.17 (24 December 2026)
 

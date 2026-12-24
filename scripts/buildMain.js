@@ -51,7 +51,6 @@ const modules = [
   'main/screenShare.js',
   'main/pageChrome.js',
   'main/extensions.js',
-  'main/sidePanel.js',
   'main/miniUpdater.js',
   'main/miniUpdated.js',
   'main/sessionCookies.js',
