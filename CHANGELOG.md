@@ -24,6 +24,7 @@ Search's. What Mini had at its first version is listed by area under **Mini 1.0*
 ### Changed
 - Share Screen opens macOS's Share Entire Screen picker, and Share a Window its window picker, as in Search; both ask every time.
 - The Touch Bar has Reload, after Back and Forward.
+- Downloads go straight to a folder, Downloads unless you choose another in Settings › General › Downloads; Ask where to save each file brings back the save sheet.
 - Tabs can sleep after 12 or 24 hours, and 12 hours is now the default; 15 minutes is gone (30 minutes is the shortest).
 
 ### Fixed
