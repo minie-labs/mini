@@ -109,7 +109,7 @@ const historyRequests = {
         { label: l('historyOpenNewTab'), click: () => openURL(url, 'background') }
       ],
       [
-        { label: l('historyCopyLink'), click: () => electron.clipboard.writeText(url) }
+        { label: l('historyCopyLink'), click: () => ipc.send('clipboardWriteItem', { 'text/plain': url }) }
       ],
       [
         { label: l('historyRemove'), click: () => historyRequests.remove({ url }) }
@@ -163,7 +163,7 @@ const downloadRequests = {
         { label: l('downloadShowInFinder'), enabled: done, click: () => ipc.invoke('showItemInFolder', path) }
       ],
       [
-        { label: l('downloadCopyAddress'), enabled: !!url, click: () => electron.clipboard.writeText(url) }
+        { label: l('downloadCopyAddress'), enabled: !!url, click: () => ipc.send('clipboardWriteItem', { 'text/plain': url }) }
       ],
       [
         status === 'progressing'

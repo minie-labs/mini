@@ -439,7 +439,7 @@ const downloadManager = {
         { label: l('downloadShowInFinder'), enabled: done, click: () => ipc.invoke('showItemInFolder', path) }
       ],
       [
-        { label: l('downloadCopyAddress'), enabled: !!item.url, click: () => electron.clipboard.writeText(item.url) }
+        { label: l('downloadCopyAddress'), enabled: !!item.url, click: () => ipc.send('clipboardWriteItem', { 'text/plain': item.url }) }
       ],
       [
         item.status === 'progressing'
