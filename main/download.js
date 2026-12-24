@@ -39,8 +39,8 @@ ipc.on('resumeDownload', function (e, path) {
 /*
 Where a download goes, as Search's (Settings › General › Downloads): straight to the folder chosen there
 (Downloads unless another), under its own name, or a free one beside a file already called that ("report
-(1).pdf"). With Ask where to save each file on, macOS's save sheet asks, opened at that folder. Electron asked
-every time before.
+(1).pdf"), with Ask where to save each file turned off. On, as it is unless turned off, macOS's save sheet asks,
+opened at that folder.
 */
 const downloadFolders = {
   // the folder chosen, if it's still there to write to; else Downloads
@@ -75,7 +75,8 @@ const downloadFolders = {
     return folder === home || folder.startsWith(home + path.sep) ? '~' + folder.slice(home.length) : folder
   },
   place: function (item) {
-    if (settings.get('downloadAsk') === true) {
+    // on unless turned off
+    if (settings.get('downloadAsk') !== false) {
       item.setSaveDialogOptions({ defaultPath: path.join(downloadFolders.folder(), path.basename(item.getFilename() || 'download')) })
       return
     }
