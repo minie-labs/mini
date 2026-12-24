@@ -280,6 +280,15 @@ settings.listen('downloadAsk', function (value) {
 downloadAskCheckbox.addEventListener('change', function () {
   settings.set('downloadAsk', this.checked)
 })
+
+// Keep downloads in the cache: off unless turned on (main/download.js, dropCachedCopy)
+var downloadCacheCheckbox = document.getElementById('checkbox-download-cache')
+settings.listen('downloadCache', function (value) {
+  downloadCacheCheckbox.checked = value === true
+})
+downloadCacheCheckbox.addEventListener('change', function () {
+  settings.set('downloadCache', this.checked)
+})
 document.getElementById('download-folder-change').addEventListener('click', function () {
   postMessage({ message: 'chooseDownloadFolder' })
 })

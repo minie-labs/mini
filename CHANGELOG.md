@@ -19,6 +19,7 @@ Search's. What Mini had at its first version is listed by area under **Mini 1.0*
 ### Added
 
 - Pause a download, from the downloads popover or the Downloads page; point at it paused to resume.
+- Keep downloads in the temporary cache, in Settings › General › Downloads; off, as it is unless turned on, a finished download isn't kept a second time in Mini's cache.
 - Share a Tab: hover Share Screen in a call's sharing toast to share one tab of the task you're in.
 - While a site shares your screen, a bar says so, with Stop; drag it anywhere on the screen.
 - Google Meet's picture-in-picture: the call in a small window that floats over every other.
