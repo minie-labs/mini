@@ -685,6 +685,7 @@
     "downloadDownloading": "Downloading",
     "downloadPaused": "Paused",
     "downloadPause": "Pause",
+    "closeSidePanel": "Close Side Panel",
     "downloadResume": "Resume",
     "timeJustNow": "Just now",
     "timeSecondsAgo": "%n sec ago",

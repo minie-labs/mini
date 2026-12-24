@@ -90,6 +90,91 @@ const miniExtensions = {
   unpackedId: function (dir) {
     return crypto.createHash('sha256').update(path.resolve(dir)).digest('hex').slice(0, 32).split('').map(c => 'abcdefghijklmnop'[parseInt(c, 16)]).join('')
   },
+  // Chrome's APIs Electron hasn't (browser, chrome.identity, chrome.sidePanel: js/preload/extensionStandIns.js),
+  // in a session's extension workers and pages. Before the library's own preload, which freezes chrome
+  standIns: function (ses) {
+    const filePath = path.join(__dirname, 'js', 'preload', 'extensionStandIns.js')
+    ses.registerPreloadScript({ id: 'mini-extension-stand-ins-worker', type: 'service-worker', filePath })
+    ses.registerPreloadScript({ id: 'mini-extension-stand-ins-page', type: 'frame', filePath })
+    // an extension turned off or removed: its side panel goes
+    ;(ses.extensions || ses).on('extension-unloaded', (e, extension) => miniSidePanel.closeFor(extension.id))
+  },
+  /*
+  chrome.identity.launchWebAuthFlow, for an extension that asks for identity: the page asked for, in a window of
+  Mini's (with the session's sign-ins), until it goes to the extension's own https://<id>.chromiumapp.org/
+  address, which is given back, as Chrome does; closed first, it's refused. Asked not to bother the user
+  (interactive false), the window isn't shown, and gives up if it doesn't get there on its own.
+  */
+  authFlow: function (ses, id, url, interactive) {
+    return new Promise(function (resolve, reject) {
+      const extension = (ses.extensions || ses).getExtension(id)
+      const permissions = (extension && extension.manifest && [].concat(extension.manifest.permissions || [], extension.manifest.optional_permissions || [])) || []
+      if (!permissions.includes('identity')) return reject(new Error('This extension hasn\'t the identity permission'))
+      let start = null
+      try { start = new URL(url) } catch (e) {}
+      if (!start || (start.protocol !== 'https:' && start.protocol !== 'http:')) return reject(new Error('Authorization page could not be loaded.'))
+      const done = 'https://' + id + '.chromiumapp.org/'
+      const win = new BrowserWindow({
+        width: 520,
+        height: 700,
+        show: false,
+        title: (extension && extension.name) || '',
+        webPreferences: { session: ses, sandbox: true, contextIsolation: true, nodeIntegration: false }
+      })
+      let finished = false
+      let timer = null
+      const finish = function (error, value) {
+        if (finished) return
+        finished = true
+        clearTimeout(timer)
+        if (!win.isDestroyed()) win.destroy()
+        if (error) reject(error)
+        else resolve(value)
+      }
+      const watch = function (e, to) {
+        const address = (e && typeof e.url === 'string' && e.url) || to
+        if (typeof address === 'string' && address.startsWith(done)) {
+          if (e && e.preventDefault) e.preventDefault()
+          finish(null, address)
+        }
+      }
+      win.webContents.on('will-redirect', watch)
+      win.webContents.on('will-navigate', watch)
+      win.webContents.on('did-start-navigation', watch)
+      win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
+      win.on('closed', () => finish(new Error('The user did not approve access.')))
+      if (interactive) {
+        win.once('ready-to-show', () => { if (!finished) win.show() })
+      } else {
+        timer = setTimeout(() => finish(new Error('User interaction required.')), 10000)
+      }
+      win.loadURL(start.href).catch(function () {})
+    })
+  },
+  // an answer to an extension as { value } or { error }: thrown, Electron would wrap its message ("Error invoking
+  // remote method…"), and extensions look at Chrome's own words
+  answerPlainly: function (promise) {
+    return Promise.resolve(promise).then(value => ({ value }), e => ({ error: String((e && e.message) || e) }))
+  },
+  // the extensions the side panel is for: Phantom (js/preload/extensionStandIns.js has the same list)
+  sidePanelExtensions: ['bfnaelmomeimhlpmgjnjophhpkkoljpa'],
+  // chrome.sidePanel.open / close, for those, asking for sidePanel (main/sidePanel.js)
+  sidePanel: async function (ses, id, what, path) {
+    const extension = (ses.extensions || ses).getExtension(id)
+    const permissions = (extension && extension.manifest && [].concat(extension.manifest.permissions || [], extension.manifest.optional_permissions || [])) || []
+    if (!permissions.includes('sidePanel') || !miniExtensions.sidePanelExtensions.includes(id)) throw new Error('This extension hasn\'t the sidePanel permission')
+    if (what === 'open') {
+      const page = String(path || '').replace(/^\//, '')
+      if (!page || /^[a-z][a-z0-9+.-]*:/i.test(page) || page.includes('..')) throw new Error('No side panel to open')
+      miniSidePanel.open(ses, id, page)
+      return true
+    }
+    if (what === 'close') {
+      miniSidePanel.closeFor(id)
+      return true
+    }
+    throw new Error('Unknown side panel request')
+  },
   answerWorkers: function (ses) {
     ses.registerPreloadScript({
       id: 'mini-extension-worker',
@@ -137,6 +222,10 @@ const miniExtensions = {
         }
       }
       workers.set(versionId, entry)
+      worker.ipc.removeHandler('miniIdentityAuthFlow')
+      worker.ipc.handle('miniIdentityAuthFlow', (e, url, interactive) => miniExtensions.answerPlainly(miniExtensions.authFlow(ses, m[1], url, interactive)))
+      worker.ipc.removeHandler('miniSidePanel')
+      worker.ipc.handle('miniSidePanel', (e, what, path) => miniExtensions.answerPlainly(miniExtensions.sidePanel(ses, m[1], what, path)))
       worker.ipc.removeAllListeners('miniExtensionAsk')
       worker.ipc.removeAllListeners('miniExtensionDone')
       worker.ipc.on('miniExtensionAsk', function () {
@@ -594,6 +683,7 @@ const miniExtensions = {
     miniExtensions.webStore = require('electron-chrome-web-store')
     miniExtensions.dir = path.join(app.getPath('userData'), 'Extensions')
     miniExtensions.ses = session.fromPartition(extensionsPartition)
+    miniExtensions.standIns(miniExtensions.ses)
 
     miniExtensions.api = new ElectronChromeExtensions({
       session: miniExtensions.ses,
@@ -745,12 +835,29 @@ const miniExtensions = {
 A signed-out task's pages have them too. A private tab's never: its session is kept in memory only, and
 Electron won't load extensions into one (it would have to be kept on disk, which private tabs aren't).
 */
+// launchWebAuthFlow and the side panel, from an extension's own page (a worker's come to it: answerWorkers)
+function extensionOfFrame (e) {
+  const m = /^chrome-extension:\/\/([a-p]{32})\//.exec((e.senderFrame && e.senderFrame.url) || '')
+  return m && m[1]
+}
+ipc.handle('miniIdentityAuthFlow', function (e, url, interactive) {
+  const id = extensionOfFrame(e)
+  if (!id) return { error: 'Only an extension can ask for this' }
+  return miniExtensions.answerPlainly(miniExtensions.authFlow(e.sender.session, id, url, interactive))
+})
+ipc.handle('miniSidePanel', function (e, what, path) {
+  const id = extensionOfFrame(e)
+  if (!id) return { error: 'Only an extension can ask for this' }
+  return miniExtensions.answerPlainly(miniExtensions.sidePanel(e.sender.session, id, what, path))
+})
+
 app.on('session-created', function (ses) {
   miniExtensions.ready.then(async function () {
     // the shared session is made during start-up itself, before it's known: told apart once it is
     if (ses === miniExtensions.ses || ses === session.defaultSession || !ses.isPersistent()) {
       return
     }
+    miniExtensions.standIns(ses)
     for (const [id, info] of miniExtensions.sources) {
       if (miniExtensions.state(id).enabled) {
         await miniExtensions.loadInto(ses, info.path).catch(e => console.warn('extension not loaded in a signed-out task', id, e.message))

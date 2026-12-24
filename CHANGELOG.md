@@ -8,6 +8,16 @@ gets its line when it's merged. When a version ships, the section takes its numb
 Mini is built on [Min](https://github.com/minbrowser/min); much of its design and behaviour follows
 Search's. What Mini had at its first version is listed by area under **Mini 1.0** below.
 
+## Unreleased
+
+### Added
+
+- A side panel for Phantom, at the window's right as in Brave: drag its edge to resize it, × to close it.
+
+### Fixed
+
+- Phantom and Solflare work: Mini now has what their background scripts reach for as they start (Chrome's sign-in redirect, a side panel, and the full set of APIs under `browser`).
+
 ## Mini 0.1.0-rc.17 (24 December 2026)
 
 ### Highlights
