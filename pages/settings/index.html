@@ -64,6 +64,29 @@
           </div>
         </div>
 
+        <!-- Downloads, as Search's: where files go, and whether to ask (main/download.js) -->
+        <div class="group">
+          <div class="group-title"><span class="i carbon:download"></span><span data-string="ssDownloadsGroup"></span></div>
+          <div class="card">
+            <div class="row">
+              <span class="row-icon i carbon:folder"></span>
+              <div class="row-text">
+                <div class="row-title" data-string="ssDownloadFolder"></div>
+                <div class="row-sub" id="download-folder-path"></div>
+              </div>
+              <div class="row-control"><button class="pill-button" type="button" id="download-folder-change" data-string="ssDownloadFolderChange"></button></div>
+            </div>
+            <div class="row">
+              <span class="row-icon i carbon:document-download"></span>
+              <div class="row-text">
+                <label class="row-title" for="checkbox-download-ask" data-string="ssDownloadAsk"></label>
+                <div class="row-sub" data-string="ssDownloadAskSub"></div>
+              </div>
+              <div class="row-control"><input type="checkbox" class="switch" id="checkbox-download-ask" /></div>
+            </div>
+          </div>
+        </div>
+
         <div class="group">
           <div class="group-title"><span class="i carbon:renew"></span><span data-string="ssResetGroup"></span></div>
           <div class="card">

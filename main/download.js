@@ -36,6 +36,78 @@ ipc.on('resumeDownload', function (e, path) {
   }
 })
 
+/*
+Where a download goes, as Search's (Settings › General › Downloads): straight to the folder chosen there
+(Downloads unless another), under its own name, or a free one beside a file already called that ("report
+(1).pdf"). With Ask where to save each file on, macOS's save sheet asks, opened at that folder. Electron asked
+every time before.
+*/
+const downloadFolders = {
+  // the folder chosen, if it's still there to write to; else Downloads
+  folder: function () {
+    const chosen = settings.get('downloadFolder')
+    if (typeof chosen === 'string' && chosen) {
+      try {
+        if (fs.statSync(chosen).isDirectory()) {
+          fs.accessSync(chosen, fs.constants.W_OK)
+          return chosen
+        }
+      } catch (e) {}
+    }
+    return app.getPath('downloads')
+  },
+  // the name it's saved as: only its last part (never a path out of the folder), free in the folder
+  free: function (folder, name) {
+    const base = path.basename(String(name || '')).replace(/^\.+/, '') || 'download'
+    const ext = path.extname(base)
+    const stem = base.slice(0, base.length - ext.length)
+    let file = path.join(folder, base)
+    for (let n = 1; fs.existsSync(file) || downloadFolders.taken.has(file); n++) {
+      file = path.join(folder, stem + ' (' + n + ')' + ext)
+    }
+    return file
+  },
+  // names given to downloads still coming in, which aren't on disk yet under that name
+  taken: new Set(),
+  // the folder as Settings shows it: ~ for the home folder
+  shown: function (folder) {
+    const home = app.getPath('home')
+    return folder === home || folder.startsWith(home + path.sep) ? '~' + folder.slice(home.length) : folder
+  },
+  place: function (item) {
+    if (settings.get('downloadAsk') === true) {
+      item.setSaveDialogOptions({ defaultPath: path.join(downloadFolders.folder(), path.basename(item.getFilename() || 'download')) })
+      return
+    }
+    const file = downloadFolders.free(downloadFolders.folder(), item.getFilename())
+    downloadFolders.taken.add(file)
+    item.once('done', () => downloadFolders.taken.delete(file))
+    item.setSavePath(file)
+  }
+}
+
+// Settings shows where files go (once settings are read: set before, it would be written over them)
+app.whenReady().then(function () {
+  settings.listen('downloadFolder', function () {
+    const shown = downloadFolders.shown(downloadFolders.folder())
+    if (settings.get('downloadFolderShown') !== shown) settings.set('downloadFolderShown', shown)
+  })
+})
+
+// Change… in Settings: a folder picked, from Settings only
+ipc.on('chooseDownloadFolder', async function (e) {
+  if (!e.sender.getURL().startsWith('mini://app/pages/settings/')) return
+  // a sheet on the Settings tab's window
+  const win = getWindowFromViewContents(e.sender) || BaseWindow.getFocusedWindow()
+  const options = {
+    defaultPath: downloadFolders.folder(),
+    properties: ['openDirectory', 'createDirectory'],
+    buttonLabel: l('ssDownloadFolderChoose')
+  }
+  const answer = await (win ? dialog.showOpenDialog(win, options) : dialog.showOpenDialog(options))
+  if (!answer.canceled && answer.filePaths && answer.filePaths[0]) settings.set('downloadFolder', answer.filePaths[0])
+})
+
 function isAttachment (header) {
   return /^\s*attache*?ment/i.test(header)
 }
@@ -47,6 +119,7 @@ function downloadHandler (event, item, webContents) {
   }
 
   var savePathFilename
+  downloadFolders.place(item)
   // the toast goes where the download came from: a small window's page, else the browser window
   // (main/miniSmallWindow.js)
   const toastWindow = (miniSmallWindow.of(webContents) || {}).win || sourceWindow

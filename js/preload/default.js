@@ -368,6 +368,11 @@ window.addEventListener('message', function (e) {
     return
   }
 
+  // Settings › General › Downloads › Change… (main/download.js asks for the folder)
+  if (e.data?.message === 'chooseDownloadFolder') {
+    ipc.send('chooseDownloadFolder')
+  }
+
   if (e.data?.message === 'showCredentialList') {
     ipc.send('showCredentialList')
   }

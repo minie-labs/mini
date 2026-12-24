@@ -264,6 +264,26 @@ tabLayoutRadios.forEach(function (radio) {
   })
 })
 
+/*
+Downloads, as Search's (main/download.js): the folder files go to (Change… asks for another), and whether to
+ask where each one goes. Off unless turned on: files go straight to the folder.
+*/
+
+var downloadFolderPath = document.getElementById('download-folder-path')
+var downloadAskCheckbox = document.getElementById('checkbox-download-ask')
+settings.listen('downloadFolderShown', function (value) {
+  downloadFolderPath.textContent = value || '~/Downloads'
+})
+settings.listen('downloadAsk', function (value) {
+  downloadAskCheckbox.checked = value === true
+})
+downloadAskCheckbox.addEventListener('change', function () {
+  settings.set('downloadAsk', this.checked)
+})
+document.getElementById('download-folder-change').addEventListener('click', function () {
+  postMessage({ message: 'chooseDownloadFolder' })
+})
+
 /* Ask before closing a window with more than one tab open (main/windowManagement.js); on unless turned off */
 
 var askBeforeClosingCheckbox = document.getElementById('checkbox-ask-before-closing')
