@@ -266,7 +266,7 @@ tabLayoutRadios.forEach(function (radio) {
 
 /*
 Downloads, as Search's (main/download.js): the folder files go to (Change… asks for another), and whether to
-ask where each one goes. Off unless turned on: files go straight to the folder.
+ask where each one goes (on unless turned off; off, files go straight to the folder).
 */
 
 var downloadFolderPath = document.getElementById('download-folder-path')
@@ -275,7 +275,7 @@ settings.listen('downloadFolderShown', function (value) {
   downloadFolderPath.textContent = value || '~/Downloads'
 })
 settings.listen('downloadAsk', function (value) {
-  downloadAskCheckbox.checked = value === true
+  downloadAskCheckbox.checked = value !== false
 })
 downloadAskCheckbox.addEventListener('change', function () {
   settings.set('downloadAsk', this.checked)
