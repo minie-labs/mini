@@ -252,7 +252,7 @@ preload carries the messages, js/util/settings/settingsPreload.js).
   })
   filter.addEventListener('input', render)
 
-  // counted when Privacy is first shown, and again whenever it's come back to
+  // counted when Privacy is first shown, and again whenever it's scrolled or switched back to
   let wasShown = false
   const watch = new IntersectionObserver(function (entries) {
     const shown = entries.some(e => e.isIntersecting)
@@ -260,4 +260,8 @@ preload carries the messages, js/util/settings/settingsPreload.js).
     wasShown = shown
   })
   watch.observe(document.getElementById('site-data-card'))
+  // and when Settings is come back to from browsing, while the card's in view
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible' && wasShown) load()
+  })
 })()
