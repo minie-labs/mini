@@ -16,7 +16,7 @@ Search's. What Mini had at its first version is listed by area under **Mini 1.0*
 
 ### Fixed
 
-- No focus ring on a button or link you clicked when you then press a key such as Escape, in Mini and on pages; Tab still shows them.
+- Focus rings show only while you move with Tab, as in Search: none on what you click or what a page focuses, in Mini and on pages.
 
 ## Mini 0.1.0-rc.17 (24 December 2026)
 

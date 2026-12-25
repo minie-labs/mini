@@ -1,56 +1,61 @@
 /*
-No focus ring on what was clicked, as in Search. Chromium focuses a button, a link or a checkbox when it's
-clicked and shows no ring for it then, but the next plain key pressed (Escape, closing a menu or a sheet; an
-arrow; Space) counts as the keyboard having reached it, and the ring appears round whatever was clicked last.
-Search, on WebKit, never focuses those on a click on the Mac, so it never rings them.
+Focus rings only while you're moving with Tab, as in Search. WebKit on the Mac rings what has the focus
+only once you've pressed Tab, and a press of the mouse ends that; Chromium rings far more: what a click
+focused once any key is pressed after it (Escape closing a menu, an arrow, Space), what a script focuses
+after a key (a menu, a sheet or a dialog handing the focus back), and what a page styles with :focus.
 
-So: what a click focused, when a key would ring it, is marked, and a stylesheet of the browser's own (user
-origin, which wins over the page's) keeps its outline off until it loses the focus. Tab moves on to the next
-thing, which rings as it should, so the keyboard can still find its way. Text fields ring as they always do.
-In Mini's own window (required by js/default.js) and in every page and frame (in dist/preload.js).
+So a stylesheet of the browser's own (user origin, whose !important wins over the page's) keeps every
+outline off, except a text field's, which rings as it always does, as in Search; Tab (or Shift-Tab) takes
+it away, so the keyboard can find its way, and a press of the mouse, a finger or a pen puts it back. A
+frame the Tab key moved the focus into rings too. Nothing is added to the page: the stylesheet is put in
+and taken out. In Mini's own window (required by js/default.js) and in every page and frame (in
+dist/preload.js).
 */
 ;(function () {
-  const MARK = 'data-mini-clicked'
+  let webFrame
   try {
-    require('electron').webFrame.insertCSS('[' + MARK + ']:focus-visible { outline: none !important; }', { cssOrigin: 'user' })
+    webFrame = require('electron').webFrame
   } catch (e) {
     return
   }
 
-  const BUTTON_INPUTS = ['button', 'submit', 'reset', 'checkbox', 'radio', 'image', 'range', 'color', 'file']
-  const takesText = el => el.isContentEditable || el.tagName === 'TEXTAREA' ||
-    (el.tagName === 'INPUT' && !BUTTON_INPUTS.includes(el.type))
+  const BUTTON_TYPES = ['button', 'submit', 'reset', 'checkbox', 'radio', 'image', 'range', 'color', 'file', 'hidden']
+  const textField = 'textarea, [contenteditable]:not([contenteditable="false"]), input:not(' + BUTTON_TYPES.map(t => '[type="' + t + '"]').join(', ') + ')'
+  const NO_RINGS = ':is(:focus, :focus-visible):not(' + textField + ') { outline: none !important; }'
 
-  // the element with the focus, through open shadow roots
-  const focused = function () {
-    let el = document.activeElement
-    while (el && el.shadowRoot && el.shadowRoot.activeElement) el = el.shadowRoot.activeElement
-    return el
+  let key = null // the stylesheet keeping the rings off, while it's in
+  const ringsOff = function () {
+    if (key === null) {
+      try {
+        key = webFrame.insertCSS(NO_RINGS, { cssOrigin: 'user' })
+      } catch (e) {}
+    }
   }
+  const ringsOn = function () {
+    if (key !== null) {
+      try {
+        webFrame.removeInsertedCSS(key)
+      } catch (e) {}
+      key = null
+    }
+  }
+  ringsOff()
 
-  let clicked = null // what the last click left focused
-
-  // after the press, once the focus has gone where the click puts it
-  window.addEventListener('pointerup', function (e) {
+  let pressedAt = 0
+  window.addEventListener('pointerdown', function (e) {
     if (!e.isTrusted) return
-    const el = focused()
-    clicked = el && el !== document.body && el !== document.documentElement && !takesText(el) ? el : null
+    pressedAt = Date.now()
+    ringsOff()
   }, true)
 
   window.addEventListener('keydown', function (e) {
-    if (!e.isTrusted) return
-    // the keyboard moving on: the next thing rings
-    if (e.key === 'Tab') {
-      clicked = null
-      return
-    }
-    if (clicked && focused() === clicked && !clicked.hasAttribute(MARK)) clicked.setAttribute(MARK, '')
+    if (e.isTrusted && e.key === 'Tab' && !e.metaKey && !e.ctrlKey && !e.altKey) ringsOn()
   }, true)
 
-  window.addEventListener('focusout', function (e) {
-    if (!e.isTrusted) return
-    const el = e.composedPath ? e.composedPath()[0] : e.target
-    if (el && el.removeAttribute && el.hasAttribute && el.hasAttribute(MARK)) el.removeAttribute(MARK)
-    if (el === clicked) clicked = null
-  }, true)
+  // a frame: the focus coming into it without a press here came with Tab from the page around it
+  if (window.top !== window) {
+    window.addEventListener('focus', function (e) {
+      if (e.isTrusted && e.target === window && Date.now() - pressedAt > 500) ringsOn()
+    })
+  }
 })()
