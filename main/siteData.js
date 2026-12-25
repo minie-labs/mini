@@ -28,37 +28,62 @@ const siteData = {
     return miniPasskeys.siteOf(host)
   },
 
-  // the origins Chromium keeps storage for, from a copy of its quota database (main/siteData.js above)
-  storedOrigins: async function () {
-    const file = path.join(siteData.session().getStoragePath() || '', 'WebStorage', 'QuotaManager')
-    const copy = path.join(app.getPath('temp'), 'mini-quota-' + process.pid + '-' + Date.now())
-    const origins = new Set()
+  // Chromium's times (microseconds since 1601) as JavaScript's
+  fromChromiumTime: t => Number(t) > 0 ? Math.round(Number(BigInt(t) / 1000n) - 11644473600000) : 0,
+
+  // rows from one of Chromium's SQLite files, which it holds locked while it runs: read from a copy
+  readCopy: async function (file, query) {
+    const copy = path.join(app.getPath('temp'), 'mini-sitedata-' + process.pid + '-' + Date.now() + '-' + Math.random().toString(36).slice(2))
     try {
       await fs.promises.copyFile(file, copy)
       const { DatabaseSync } = require('node:sqlite')
       const db = new DatabaseSync(copy, { readOnly: true })
       try {
-        for (const row of db.prepare('SELECT storage_key FROM buckets').all()) {
-          // a storage key is the origin, then (for a frame inside another site) ^ and that site's details
-          const origin = String(row.storage_key || '').split('^')[0].replace(/\/$/, '')
-          if (/^https?:\/\//.test(origin)) origins.add(origin)
-        }
+        // Chromium's times (microseconds since 1601) are past what a number holds exactly: read as BigInt
+        const statement = db.prepare(query)
+        statement.setReadBigInts(true)
+        return statement.all()
       } finally {
         db.close()
       }
     } catch (e) {
-      // none kept yet, or not readable: the cookies still say which sites there are
+      // not there yet, or not readable
+      return []
     } finally {
       fs.promises.unlink(copy).catch(() => {})
     }
-    return Array.from(origins)
+  },
+
+  // the origins Chromium keeps storage for, from its quota database, and when each was last used: { origin: ms }
+  storedOrigins: async function () {
+    const rows = await siteData.readCopy(path.join(siteData.session().getStoragePath() || '', 'WebStorage', 'QuotaManager'),
+      'SELECT storage_key, last_accessed, last_modified FROM buckets')
+    const origins = {}
+    rows.forEach(function (row) {
+      // a storage key is the origin, then (for a frame inside another site) ^ and that site's details
+      const origin = String(row.storage_key || '').split('^')[0].replace(/\/$/, '')
+      if (!/^https?:\/\//.test(origin)) return
+      const used = Math.max(siteData.fromChromiumTime(row.last_accessed || 0), siteData.fromChromiumTime(row.last_modified || 0))
+      origins[origin] = Math.max(origins[origin] || 0, used)
+    })
+    return origins
+  },
+
+  // when each cookie domain's cookies were last used (sent, or set), from the cookie database: { domain: ms }
+  cookiesUsed: async function () {
+    const rows = await siteData.readCopy(path.join(siteData.session().getStoragePath() || '', 'Cookies'),
+      // last sent, or (never sent yet) last set
+      'SELECT host_key, MAX(MAX(last_access_utc, last_update_utc, creation_utc)) AS used FROM cookies GROUP BY host_key')
+    const used = {}
+    rows.forEach(row => { used[String(row.host_key || '').replace(/^\./, '')] = siteData.fromChromiumTime(row.used || 0) })
+    return used
   },
 
   /*
   Each site's local storage, and its size: Chromium keeps it in a LevelDB (Local Storage/leveldb), each origin's
   entry META:<origin> holding when it last changed and how big it is (a protobuf: 08 <time> 10 <size>). Read as
   the files are, newest last; an origin whose latest entry holds no size was cleared. Not in Chromium's quota
-  count, so asked of no one else: { origin: bytes }.
+  count, so asked of no one else: { origin: { bytes, used } }.
   */
   localStorageSizes: async function () {
     const dir = path.join(siteData.session().getStoragePath() || '', 'Local Storage', 'leveldb')
@@ -94,17 +119,21 @@ const siteData = {
       while ((m = meta.exec(text))) {
         const origin = m[1]
         let size = null
+        let changed = 0
         // the value comes within a few bytes of the key (its length; in a table, the key's own 8 bytes first)
         for (let i = m.index + m[0].length; i < m.index + m[0].length + 14 && i < b.length - 2; i++) {
           if (b[i] !== 0x08) continue
           const time = varint(b, i + 1)
           if (!time || time.next - i - 1 < 7 || b[time.next] !== 0x10) continue
           const bytes = varint(b, time.next + 1)
-          if (bytes) size = bytes.value
+          if (bytes) {
+            size = bytes.value
+            changed = siteData.fromChromiumTime(time.value)
+          }
           break
         }
         if (size === null) delete sizes[origin]
-        else sizes[origin] = size
+        else sizes[origin] = { bytes: size, used: changed }
       }
     }
     return sizes
@@ -143,7 +172,8 @@ const siteData = {
 
   /*
   Every site keeping something, or only the one given (site: google.com, for the site menu):
-  [{ site, bytes, cookies, hosts: [{ host, bytes, cookies }] }], the most kept first.
+  [{ site, bytes, cookies, used, hosts: [{ host, bytes, cookies, used }] }], the latest used first (used: when,
+  in ms; 0 if not known).
   */
   list: async function (onlySite) {
     const ses = siteData.session()
@@ -152,19 +182,29 @@ const siteData = {
       host = host.toLowerCase().replace(/^\./, '')
       const site = siteData.siteOf(host)
       if (!site || (onlySite && site !== onlySite)) return null
-      if (!sites.has(site)) sites.set(site, { site, bytes: 0, cookies: 0, hosts: new Map() })
+      if (!sites.has(site)) sites.set(site, { site, bytes: 0, cookies: 0, used: 0, hosts: new Map() })
       const s = sites.get(site)
-      if (!s.hosts.has(host)) s.hosts.set(host, { host, bytes: 0, cookies: 0, origins: new Set() })
+      if (!s.hosts.has(host)) s.hosts.set(host, { host, bytes: 0, cookies: 0, used: 0, origins: new Set() })
       return { s, h: s.hosts.get(host) }
     }
+    const used = function (e, when) {
+      if (!when) return
+      e.h.used = Math.max(e.h.used, when)
+      e.s.used = Math.max(e.s.used, when)
+    }
     const cookies = await ses.cookies.get(onlySite ? { domain: onlySite } : {}).catch(() => [])
+    // Chromium writes its cookies to disk only now and then: written now, so each one's last use is known
+    await ses.cookies.flushStore().catch(() => {})
+    const cookiesUsed = await siteData.cookiesUsed()
     cookies.forEach(function (cookie) {
       const e = entry(cookie.domain || '')
       if (!e) return
       e.s.cookies++
       e.h.cookies++
+      used(e, cookiesUsed[(cookie.domain || '').replace(/^\./, '')])
     })
-    const origins = (await siteData.storedOrigins()).filter(function (origin) {
+    const stored = await siteData.storedOrigins()
+    const origins = Object.keys(stored).filter(function (origin) {
       try {
         return entry(new URL(origin).hostname) !== null
       } catch (e) {
@@ -181,26 +221,30 @@ const siteData = {
         return
       }
       if (!origins.includes(origin)) origins.push(origin)
-      usage[origin] = (usage[origin] || 0) + local[origin]
+      usage[origin] = (usage[origin] || 0) + local[origin].bytes
+      stored[origin] = Math.max(stored[origin] || 0, local[origin].used)
     })
     origins.forEach(function (origin) {
       const e = entry(new URL(origin).hostname)
       e.h.origins.add(origin)
       e.h.bytes += usage[origin] || 0
       e.s.bytes += usage[origin] || 0
+      used(e, stored[origin])
     })
     return Array.from(sites.values())
       .map(s => ({
         site: s.site,
         bytes: s.bytes,
         cookies: s.cookies,
+        used: s.used,
         hosts: Array.from(s.hosts.values())
           .filter(h => h.bytes || h.cookies || h.origins.size)
-          .map(h => ({ host: h.host, bytes: h.bytes, cookies: h.cookies }))
+          .map(h => ({ host: h.host, bytes: h.bytes, cookies: h.cookies, used: h.used }))
           .sort((a, b) => b.bytes - a.bytes || b.cookies - a.cookies || a.host.localeCompare(b.host))
       }))
       .filter(s => s.hosts.length)
-      .sort((a, b) => b.bytes - a.bytes || b.cookies - a.cookies || a.site.localeCompare(b.site))
+      // the latest used first (Settings sorts it its own way too)
+      .sort((a, b) => b.used - a.used || b.bytes - a.bytes || a.site.localeCompare(b.site))
   },
 
   // the host's own, or (a site: google.com) the site's and every host's under it
@@ -218,7 +262,7 @@ const siteData = {
       const url = (c.secure ? 'https://' : 'http://') + (c.domain || '').replace(/^\./, '') + (c.path || '/')
       return ses.cookies.remove(url, c.name).catch(() => {})
     }))
-    const origins = new Set((await siteData.storedOrigins()).concat(Object.keys(await siteData.localStorageSizes())).filter(o => covers(new URL(o).hostname)))
+    const origins = new Set(Object.keys(await siteData.storedOrigins()).concat(Object.keys(await siteData.localStorageSizes())).filter(o => covers(new URL(o).hostname)))
     // the origins a host is reached at, whether Chromium counted storage for them or not (local storage)
     const hosts = new Set(cookies.map(c => (c.domain || '').replace(/^\./, '')).concat([name]))
     hosts.forEach(h => { origins.add('https://' + h); origins.add('http://' + h) })

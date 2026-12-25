@@ -1935,3 +1935,83 @@ the row's tile, the filter under the total, a chevron for each address's and a b
     transition: none;
   }
 }
+
+/* Show all N sites ›: the card's last row, as a link to All Sites */
+.site-data-show-all {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 44px;
+  border: none;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 500;
+  text-align: left;
+  cursor: default;
+}
+.site-data-show-all:hover {
+  background: var(--hover);
+}
+.site-data-show-all-chevron svg,
+.site-data-back svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.site-data-show-all-chevron {
+  display: inline-flex;
+  color: var(--muted);
+}
+
+/* All Sites, in Privacy's place: the rest of the page steps aside */
+.settings-page.showing-all-sites > :not(#site-data-all) {
+  display: none !important;
+}
+.site-data-all {
+  animation: site-data-all-in 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes site-data-all-in {
+  from { opacity: 0; transform: translateX(14px); }
+  to { opacity: 1; transform: none; }
+}
+.site-data-all-head {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+.site-data-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 26px;
+  padding: 0 8px 0 4px;
+  margin-left: -4px;
+  border: none;
+  border-radius: 13px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 13px;
+}
+.site-data-back:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+.site-data-all-title {
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--ink);
+}
+@media (prefers-reduced-motion: reduce) {
+  .site-data-all {
+    animation: none;
+  }
+}
