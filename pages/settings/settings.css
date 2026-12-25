@@ -1817,3 +1817,121 @@ body.dark-mode #mini-tip {
 .wn-notes:hover {
   background: var(--wash);
 }
+
+/*
+Settings › Privacy › Site Permissions and Site Data (pages/settings/siteDataSettings.js): a site's first letter on
+the row's tile, the filter under the total, a chevron for each address's and a bin for deleting.
+*/
+.site-data-mark {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  opacity: 1;
+}
+.site-data-empty {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "text";
+  min-height: 48px;
+}
+.site-data-empty .row-sub {
+  grid-area: text;
+}
+.site-data-filter-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border-top: 1px solid var(--hairline);
+  color: var(--muted);
+}
+.site-data-filter-row input {
+  flex: 1;
+  min-width: 0;
+  height: 28px;
+  border: none;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  outline: none;
+}
+.card > .site-data-filter-row + .row-list > .row:first-child {
+  border-top: 1px solid var(--hairline);
+}
+.site-data-controls {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.site-data-trash,
+.site-data-more {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  transition: background-color 0.15s, color 0.15s;
+}
+.site-data-trash svg,
+.site-data-more svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.site-data-more svg {
+  transition: transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.site-data-more.open svg {
+  transform: rotate(180deg);
+}
+.site-data-trash:hover,
+.site-data-more:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+.site-data-trash:hover {
+  color: #e5484d;
+}
+.site-data-hosts {
+  align-items: stretch;
+  gap: 0;
+  margin-top: 8px;
+}
+.site-data-host {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 0;
+}
+.site-data-host + .site-data-host {
+  border-top: 1px solid var(--hairline);
+}
+.site-data-host-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.site-data-host-name {
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.site-data-host-meta {
+  color: var(--muted);
+  font-size: 12px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .site-data-more svg {
+    transition: none;
+  }
+}

@@ -54,7 +54,8 @@ const modules = [
   'main/miniUpdater.js',
   'main/miniUpdated.js',
   'main/sessionCookies.js',
-  'main/miniSmallWindow.js'
+  'main/miniSmallWindow.js',
+  'main/siteData.js'
 ]
 
 function buildMain (options = {}) {

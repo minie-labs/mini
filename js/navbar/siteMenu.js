@@ -3,7 +3,7 @@ A site's menu, as Search's site card (SiteCard.swift): opened by the tab's Site 
 (js/navbar/tabContextMenu.js), under the tab.
 The site, and whether the connection is secure; Copy Address, Share…; Print; Zoom; Block Ads and Trackers;
 Site Permissions (Camera, Microphone, Location, Notifications: Ask, Allow or Deny, for the site, kept in
-settings and used by main/permissionManager.js); Developer Tools.
+settings and used by main/permissionManager.js); Site Data (what the site keeps, to delete); Developer Tools.
 */
 
 const remoteMenu = require('remoteMenuRenderer.js')
@@ -38,6 +38,13 @@ function zoomOf (tabId) {
       resolve(err || !factor ? 1 : factor)
     })
   })
+}
+
+function sizeOf (bytes) {
+  if (bytes < 1000) return bytes + ' B'
+  if (bytes < 1000 * 1000) return Math.round(bytes / 1000) + ' KB'
+  if (bytes < 1000 * 1000 * 1000) return (bytes / 1000 / 1000).toFixed(1) + ' MB'
+  return (bytes / 1000 / 1000 / 1000).toFixed(1) + ' GB'
 }
 
 async function open (tabId, x, y) {
@@ -170,6 +177,29 @@ async function open (tabId, x, y) {
           }))
         }
       })
+    })
+  }
+
+  /*
+  Site Data, as Chrome's On-device site data: what the site keeps, each of its addresses' to delete, or all of
+  it; Manage Site Data… opens Settings › Privacy's list of every site's (main/siteData.js). A private tab's
+  session forgets everything when it closes: nothing to list.
+  */
+  if (web && !tab.private) {
+    const kept = await ipc.invoke('miniSiteDataFor', 'list', host).catch(() => [])
+    const entry = kept[0]
+    const describe = item => [item.bytes ? sizeOf(item.bytes) : null, item.cookies ? (item.cookies === 1 ? l('ssSiteDataCookie') : l('ssSiteDataCookies').replace('%n', item.cookies)) : null].filter(Boolean).join(' · ')
+    const removeAndSay = name => ipc.invoke('miniSiteDataFor', 'remove', name).catch(() => {})
+    const items = entry
+      ? entry.hosts.map(h => ({
+        label: l('siteMenuSiteDataDeleteHost').replace('%s', h.host),
+        sublabel: describe(h),
+        click: () => removeAndSay(h.host)
+      })).concat(entry.hosts.length > 1 ? [{ type: 'separator' }, { label: l('siteMenuSiteDataDeleteAll').replace('%s', entry.site), click: () => removeAndSay(entry.site) }] : [])
+      : [{ label: l('siteMenuSiteDataNone'), enabled: false }]
+    site.push({
+      label: entry ? l('siteMenuSiteDataSize').replace('%s', describe(entry)) : l('siteMenuSiteData'),
+      submenu: items.concat([{ type: 'separator' }, { label: l('siteMenuSiteDataManage'), click: () => require('browserUI.js').openSettings({ section: 'privacy' }) }])
     })
   }
 

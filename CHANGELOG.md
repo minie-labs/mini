@@ -8,6 +8,14 @@ gets its line when it's merged. When a version ships, the section takes its numb
 Mini is built on [Min](https://github.com/minbrowser/min); much of its design and behaviour follows
 Search's. What Mini had at its first version is listed by area under **Mini 1.0** below.
 
+## Unreleased
+
+### Added
+
+- Settings › Privacy › Site Data, as Brave's All sites: what each site keeps (size and cookies), filtered as you type, each site's or address's to delete, or every site's.
+- The site menu's Site Data: what the site keeps, each of its addresses' to delete.
+- Settings › Privacy: each site's permission choices, to forget one by one or all at once; Sign out of everything, and Clear the cache.
+
 ## Mini 0.1.0-rc.17 (24 December 2026)
 
 ### Highlights
