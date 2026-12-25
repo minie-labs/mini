@@ -8,6 +8,16 @@ gets its line when it's merged. When a version ships, the section takes its numb
 Mini is built on [Min](https://github.com/minbrowser/min); much of its design and behaviour follows
 Search's. What Mini had at its first version is listed by area under **Mini 1.0** below.
 
+## Unreleased
+
+### Added
+
+- A small speaker on a tab shown as its icon alone (many tabs across the top, or icons only) while its page plays sound; a click mutes it.
+
+### Fixed
+
+- No focus ring on a button or link you clicked when you then press a key such as Escape, in Mini and on pages; Tab still shows them.
+
 ## Mini 0.1.0-rc.17 (24 December 2026)
 
 ### Highlights

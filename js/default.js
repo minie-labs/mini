@@ -141,6 +141,7 @@ window.addEventListener('load', function () {
 
 // Apple's continuous corners on every rounded corner of the browser UI (before anything is drawn)
 require('util/continuousCorners.js').apply()
+require('util/clickFocus.js')
 
 require('tabState.js').initialize()
 require('tabState/windowSync.js').initialize()
