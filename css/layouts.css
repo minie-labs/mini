@@ -233,6 +233,58 @@ body.tabs-icons .tab-corner-close:hover {
   stroke-width: 3.8;
   stroke-linecap: round;
 }
+/*
+The speaker of a tab shown as its icon alone, as Search's CornerSpeaker (js/tabAudio.js): while its page plays
+sound or is muted, small, on a 13px disc of the bar's ground in the bottom corner, a little past it; a click
+mutes or unmutes it. In the icons-only column, on the tile's corner (as Search's); across the top, on a tab
+narrowed to its icon (css/barOptions.css), on the icon's.
+*/
+.tab-corner-speaker {
+  display: none;
+}
+body.tabs-icons .tab-corner-speaker,
+body.tabs-top .tab-item.tab-narrow .tab-corner-speaker {
+  display: flex;
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  z-index: 2;
+  width: 13px;
+  height: 13px;
+  padding: 0;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 50%;
+  background: var(--ground);
+  box-shadow: 0 0 0 0.5px var(--hairline);
+  color: var(--muted);
+  -webkit-app-region: no-drag;
+  transition: color 0.12s;
+}
+/* across the top: the 16px icon is centred in the tile, so the disc sits on its corner, 3px past it */
+body.tabs-top .tab-item.tab-narrow .tab-corner-speaker {
+  right: auto;
+  bottom: auto;
+  left: calc(50% - 2px);
+  top: calc(50% - 2px);
+}
+.tab-corner-speaker:hover {
+  color: var(--ink);
+}
+.tab-corner-speaker svg {
+  width: 8px;
+  height: 8px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* the speaker itself filled, as Search's speaker.wave.2.fill */
+.tab-corner-speaker svg path:first-child {
+  fill: currentColor;
+}
 body.tabs-icons .tab-item {
   position: relative;
   overflow: visible;

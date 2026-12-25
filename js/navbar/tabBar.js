@@ -131,6 +131,7 @@ const tabBar = {
       }
     })
     tabEl.appendChild(cornerClose)
+    tabEl.appendChild(tabAudio.getCornerButton(data.id))
     var crossTimer = null
     var dwell = function () {
       clearTimeout(crossTimer)
@@ -144,7 +145,7 @@ const tabBar = {
     tabEl.addEventListener('mouseenter', dwell)
     // picked with this press: the tab now on screen, its cross after the same wait
     tabEl.addEventListener('mousedown', function (e) {
-      if (!e.target.closest('.tab-corner-close')) dwell()
+      if (!e.target.closest('.tab-corner-close, .tab-corner-speaker')) dwell()
     })
     tabEl.addEventListener('mouseleave', function () {
       clearTimeout(crossTimer)
@@ -290,8 +291,7 @@ const tabBar = {
     tabBar.updateMark(tabData, tabEl)
 
     // update tab audio icon
-    var audioButton = tabEl.querySelector('.tab-audio-button')
-    tabAudio.updateButton(tabId, audioButton)
+    tabEl.querySelectorAll('.tab-audio-button, .tab-corner-speaker').forEach(button => tabAudio.updateButton(tabId, button))
 
     var iconArea = tabEl.querySelector('.tab-icon-area')
 
@@ -539,7 +539,7 @@ const tabBar = {
     container.addEventListener('pointerdown', function (e) {
       // not from a button on the tab (close, a permission asked); the marks that only say something (private,
       // not secure) carry it like the rest of the tab
-      if (e.button !== 0 || e.target.closest('.tab-close-button, .tab-icon:not(.tab-info-icon)')) {
+      if (e.button !== 0 || e.target.closest('.tab-close-button, .tab-icon:not(.tab-info-icon), .tab-corner-close, .tab-corner-speaker')) {
         return
       }
       var el = e.target.closest('.tab-item')

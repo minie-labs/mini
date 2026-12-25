@@ -136,19 +136,29 @@ stop the other preload scripts after it (scripts/buildPreload.js puts them in on
     field.dispatchEvent(new Event('change', { bubbles: true }))
   }
 
-  // what this step of the form has: the username, the password, or both
+  // filling now: the fields focused as they're filled offer no list (the password field, focused while still
+  // empty, opened it again, as if the login chosen were to be chosen twice)
+  let filling = false
+
+  // what this step of the form has: the username, the password, or both, in one go
   function fillCredentials (credentials) {
     const usernameField = getBestUsernameField()
     const passwordField = getBestPasswordField()
-    if (usernameField && credentials.username != null) {
-      setValue(usernameField, credentials.username)
+    filling = true
+    try {
+      if (usernameField && credentials.username != null) {
+        setValue(usernameField, credentials.username)
+      }
+      if (passwordField && credentials.password != null) {
+        setValue(passwordField, credentials.password)
+      }
+      // the next thing to do: the password, or (a username alone) the step's own button
+      if (passwordField) passwordField.focus()
+      else if (usernameField) usernameField.focus()
+    } finally {
+      filling = false
     }
-    if (passwordField && credentials.password != null) {
-      setValue(passwordField, credentials.password)
-    }
-    // the next thing to do: the password, or (a username alone) the step's own button
-    if (passwordField) passwordField.focus()
-    else if (usernameField) usernameField.focus()
+    removeList()
   }
 
   /* ---- the list of saved logins, under a field ---- */
@@ -484,7 +494,7 @@ stop the other preload scripts after it (scripts/buildPreload.js puts them in on
   }
 
   function onFocus (e) {
-    if (!e.isTrusted) return
+    if (!e.isTrusted || filling) return
     const field = focusedField(e)
     if (!isLoginField(field)) return
     addKeyButton(field)

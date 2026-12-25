@@ -15,6 +15,13 @@ Search's. What Mini had at its first version is listed by area under **Mini 1.0*
 - Settings › Privacy › Site Data: the 5 sites used most recently with their size and cookies, Show all to unfold the rest, a filter, and each site's or address's data to delete.
 - The site menu's Site Data: what the site keeps, each of its addresses' to delete.
 - Settings › Privacy: each site's permission choices, to forget one by one or all at once; Sign out of everything, and Clear the cache.
+- A small speaker on a tab shown as its icon alone (many tabs across the top, or icons only) while its page plays sound; a click mutes it.
+
+### Fixed
+
+- Focus rings show only while you move with Tab, as in Search: none on what you click or what a page focuses, in Mini and on pages.
+- Picking a saved login fills the username and password in one go; the list no longer opens again under the password.
+- Phantom and Solflare work: Mini now has what their background scripts reach for as they start (Chrome's sign-in redirect, and the full set of APIs under `browser`); a tab an extension's pop-up opens (Solflare's onboarding) now opens.
 
 ## Mini 0.1.0-rc.17 (24 December 2026)
 
