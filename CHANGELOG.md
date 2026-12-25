@@ -13,6 +13,7 @@ Search's. What Mini had at its first version is listed by area under **Mini 1.0*
 ### Fixed
 
 - Picking a saved login fills the username and password in one go; the list no longer opens again under the password.
+- Phantom and Solflare work: Mini now has what their background scripts reach for as they start (Chrome's sign-in redirect, and the full set of APIs under `browser`); a tab an extension's pop-up opens (Solflare's onboarding) now opens.
 
 ## Mini 0.1.0-rc.17 (24 December 2026)
 
