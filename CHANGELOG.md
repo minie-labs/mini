@@ -10,8 +10,13 @@ Search's. What Mini had at its first version is listed by area under **Mini 1.0*
 
 ## Unreleased
 
+### Added
+
+- A small speaker on a tab shown as its icon alone (many tabs across the top, or icons only) while its page plays sound; a click mutes it.
+
 ### Fixed
 
+- Focus rings show only while you move with Tab, as in Search: none on what you click or what a page focuses, in Mini and on pages.
 - Picking a saved login fills the username and password in one go; the list no longer opens again under the password.
 - Phantom and Solflare work: Mini now has what their background scripts reach for as they start (Chrome's sign-in redirect, and the full set of APIs under `browser`); a tab an extension's pop-up opens (Solflare's onboarding) now opens.
 
