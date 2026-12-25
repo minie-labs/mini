@@ -10,6 +10,12 @@ Search's. What Mini had at its first version is listed by area under **Mini 1.0*
 
 ## Unreleased
 
+### Highlights
+
+- `carbon:trash-can` **Site Data**: See what each site keeps on your Mac and delete it, in Settings › Privacy or the site menu.
+- `carbon:manage-protection` **Site Permissions**: Every site's camera, microphone and location choices in one place, to forget one or all.
+- `carbon:play` **A speaker on small tabs**: Tabs shrunk to their icon show which one plays sound; click to mute it.
+
 ### Added
 
 - Settings › Privacy › Site Data: the 5 sites used most recently with their size and cookies, Show all to unfold the rest, a filter, and each site's or address's data to delete.
