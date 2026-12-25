@@ -7,7 +7,8 @@ site menu's Site Data (js/navbar/siteMenu.js).
     (IndexedDB, Cache Storage, service workers, file systems...), whose list is its quota database,
     WebStorage/QuotaManager. Chromium holds that file locked while it runs, so a copy of it is read.
   - how much: Chromium's own count for each origin (Storage.getUsageAndQuota, through a hidden page of the
-    sites' session), and each one's local storage, which that count leaves out (localStorageSizes).
+    sites' session), and each one's local storage, which that count leaves out (localStorageSizes,
+    main/levelDBRead.js).
   - deleting a site's: its cookies one by one, its storage (clearStorageData, each origin), and its pages'
     saved copies in the cache.
 
@@ -80,62 +81,23 @@ const siteData = {
   },
 
   /*
-  Each site's local storage, and its size: Chromium keeps it in a LevelDB (Local Storage/leveldb), each origin's
-  entry META:<origin> holding when it last changed and how big it is (a protobuf: 08 <time> 10 <size>). Read as
-  the files are, newest last; an origin whose latest entry holds no size was cleared. Not in Chromium's quota
-  count, so asked of no one else: { origin: { bytes, used } }.
+  Each site's local storage, and its size: Chromium keeps it in a LevelDB (Local Storage/leveldb, read by
+  main/levelDBRead.js), each origin's entry META:<origin> holding when it last changed and how big it is (a
+  protobuf: 08 <time> 10 <size>). Not in Chromium's quota count, so asked of no one else:
+  { origin: { bytes, used } }.
   */
   localStorageSizes: async function () {
-    const dir = path.join(siteData.session().getStoragePath() || '', 'Local Storage', 'leveldb')
     const sizes = {}
-    let names = []
-    try {
-      names = (await fs.promises.readdir(dir)).filter(n => /^\d+\.(log|ldb)$/.test(n))
-    } catch (e) {
-      return sizes
-    }
-    // tables (older) before the log (newer), each in the order written
-    names.sort((a, b) => (a.endsWith('.log') - b.endsWith('.log')) || (parseInt(a) - parseInt(b)))
-    const varint = function (b, i) {
-      let value = 0
-      let scale = 1
-      for (let n = 0; n < 10 && i < b.length; n++, i++) {
-        value += (b[i] & 0x7f) * scale
-        scale *= 128
-        if (!(b[i] & 0x80)) return { value, next: i + 1 }
-      }
-      return null
-    }
-    for (const name of names) {
-      let b
+    const entries = await levelDBRead.entries(path.join(siteData.session().getStoragePath() || '', 'Local Storage', 'leveldb'), 'META:')
+    entries.forEach(function (value, key) {
+      const origin = key.slice(5)
+      if (!/^https?:\/\/[\x21-\x7e]+$/.test(origin)) return
       try {
-        b = await fs.promises.readFile(path.join(dir, name))
-      } catch (e) {
-        continue
-      }
-      const text = b.toString('latin1')
-      const meta = /META:(https?:\/\/[\x21-\x7e]+?)(?=[\x00-\x20\x7f-\xff])/g
-      let m
-      while ((m = meta.exec(text))) {
-        const origin = m[1]
-        let size = null
-        let changed = 0
-        // the value comes within a few bytes of the key (its length; in a table, the key's own 8 bytes first)
-        for (let i = m.index + m[0].length; i < m.index + m[0].length + 14 && i < b.length - 2; i++) {
-          if (b[i] !== 0x08) continue
-          const time = varint(b, i + 1)
-          if (!time || time.next - i - 1 < 7 || b[time.next] !== 0x10) continue
-          const bytes = varint(b, time.next + 1)
-          if (bytes) {
-            size = bytes.value
-            changed = siteData.fromChromiumTime(time.value)
-          }
-          break
-        }
-        if (size === null) delete sizes[origin]
-        else sizes[origin] = { bytes: size, used: changed }
-      }
-    }
+        const time = value[0] === 0x08 ? levelDBRead.varint(value, 1) : null
+        const bytes = time && value[time.next] === 0x10 ? levelDBRead.varint(value, time.next + 1) : null
+        sizes[origin] = { bytes: bytes ? bytes.value : 0, used: time ? siteData.fromChromiumTime(time.value) : 0 }
+      } catch (e) {}
+    })
     return sizes
   },
 
@@ -238,7 +200,8 @@ const siteData = {
         cookies: s.cookies,
         used: s.used,
         hosts: Array.from(s.hosts.values())
-          .filter(h => h.bytes || h.cookies || h.origins.size)
+          // nothing left (Chromium keeps a cleared origin's empty entry a while): not listed
+          .filter(h => h.bytes || h.cookies)
           .map(h => ({ host: h.host, bytes: h.bytes, cookies: h.cookies, used: h.used }))
           .sort((a, b) => b.bytes - a.bytes || b.cookies - a.cookies || a.host.localeCompare(b.host))
       }))
@@ -247,15 +210,18 @@ const siteData = {
       .sort((a, b) => b.used - a.used || b.bytes - a.bytes || a.site.localeCompare(b.site))
   },
 
-  // the host's own, or (a site: google.com) the site's and every host's under it
-  remove: async function (name) {
+  /*
+  A site's (scope 'site': google.com, and every address under it), or one address's alone (scope 'host':
+  wikipedia.org's, not www.wikipedia.org's, which is listed as an address of its own)
+  */
+  remove: async function (name, scope) {
     name = String(name || '').toLowerCase().replace(/^\./, '')
     if (!name) return
     const ses = siteData.session()
-    const isSite = siteData.siteOf(name) === name
+    const isSite = scope === 'site' && siteData.siteOf(name) === name
     const covers = host => {
       host = host.toLowerCase().replace(/^\./, '')
-      return isSite ? siteData.siteOf(host) === name : (host === name || host === 'www.' + name)
+      return isSite ? siteData.siteOf(host) === name : host === name
     }
     const cookies = (await ses.cookies.get({ domain: siteData.siteOf(name) }).catch(() => [])).filter(c => covers(c.domain || ''))
     await Promise.all(cookies.map(function (c) {
@@ -271,10 +237,24 @@ const siteData = {
     await ses.clearData({ dataTypes: ['cache'], origins: Array.from(origins) }).catch(() => {})
   },
 
-  // every site's: signed out of all of them, and what they kept
+  /*
+  Every site's: signed out of all of them, and what they kept. Websites' alone, origin by origin: extensions
+  share the sites' session, and what they keep (a wallet's vault, Solflare's IndexedDB) must stay.
+  */
   removeAll: async function () {
     const ses = siteData.session()
-    await ses.clearStorageData().catch(() => {})
+    const origins = new Set(Object.keys(await siteData.storedOrigins()).concat(Object.keys(await siteData.localStorageSizes())))
+    const cookies = await ses.cookies.get({}).catch(() => [])
+    cookies.forEach(function (c) {
+      const host = (c.domain || '').replace(/^\./, '')
+      if (host) {
+        origins.add('https://' + host)
+        origins.add('http://' + host)
+      }
+    })
+    await ses.clearStorageData({ storages: ['cookies'] }).catch(() => {})
+    const storages = ['filesystem', 'indexdb', 'localstorage', 'shadercache', 'websql', 'serviceworkers', 'cachestorage']
+    await Promise.all(Array.from(origins).filter(o => /^https?:\/\//.test(o)).map(origin => ses.clearStorageData({ origin, storages }).catch(() => {})))
     await ses.clearCache().catch(() => {})
   },
 
@@ -317,10 +297,13 @@ ipc.handle('miniSiteData', async function (e, op, arg) {
   switch (op) {
     case 'list':
       return siteData.list()
-    case 'remove':
-      if (!(await siteData.confirm(win, l('siteDataDeleteTitle').replace('%s', arg), l('siteDataDeleteDetail'), l('siteDataDeleteButton')))) return false
-      await siteData.remove(arg)
+    case 'remove': {
+      const name = String((arg && arg.name) || '')
+      const scope = arg && arg.scope === 'host' ? 'host' : 'site'
+      if (!name || !(await siteData.confirm(win, l('siteDataDeleteTitle').replace('%s', name), l('siteDataDeleteDetail'), l('siteDataDeleteButton')))) return false
+      await siteData.remove(name, scope)
       return true
+    }
     case 'removeAll':
       if (!(await siteData.confirm(win, l('siteDataDeleteAllTitle'), l('siteDataDeleteAllDetail'), l('siteDataDeleteButton')))) return false
       await siteData.removeAll()
@@ -337,13 +320,11 @@ ipc.handle('miniSiteData', async function (e, op, arg) {
 })
 
 // the site menu's Site Data (js/navbar/siteMenu.js): the page's own site, from the window's browser UI
-ipc.handle('miniSiteDataFor', async function (e, op, name) {
+ipc.handle('miniSiteDataFor', async function (e, op, name, scope) {
   if (!windows.windowFromContents(e.sender)) throw new Error('not allowed')
-  const site = siteData.siteOf(String(name || ''))
-  if (op === 'list') return siteData.list(site)
+  if (op === 'list') return siteData.list(siteData.siteOf(String(name || '')))
   if (op === 'remove') {
-    if (siteData.siteOf(String(name || '')) !== site) throw new Error('not allowed')
-    await siteData.remove(name)
+    await siteData.remove(String(name || ''), scope === 'site' ? 'site' : 'host')
     return true
   }
   throw new Error('unknown')

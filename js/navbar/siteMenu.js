@@ -189,13 +189,13 @@ async function open (tabId, x, y) {
     const kept = await ipc.invoke('miniSiteDataFor', 'list', host).catch(() => [])
     const entry = kept[0]
     const describe = item => [item.bytes ? sizeOf(item.bytes) : null, item.cookies ? (item.cookies === 1 ? l('ssSiteDataCookie') : l('ssSiteDataCookies').replace('%n', item.cookies)) : null].filter(Boolean).join(' · ')
-    const removeAndSay = name => ipc.invoke('miniSiteDataFor', 'remove', name).catch(() => {})
+    const removeData = (name, scope) => ipc.invoke('miniSiteDataFor', 'remove', name, scope).catch(() => {})
     const items = entry
       ? entry.hosts.map(h => ({
         label: l('siteMenuSiteDataDeleteHost').replace('%s', h.host),
         sublabel: describe(h),
-        click: () => removeAndSay(h.host)
-      })).concat(entry.hosts.length > 1 ? [{ type: 'separator' }, { label: l('siteMenuSiteDataDeleteAll').replace('%s', entry.site), click: () => removeAndSay(entry.site) }] : [])
+        click: () => removeData(h.host, 'host')
+      })).concat(entry.hosts.length > 1 ? [{ type: 'separator' }, { label: l('siteMenuSiteDataDeleteAll').replace('%s', entry.site), click: () => removeData(entry.site, 'site') }] : [])
       : [{ label: l('siteMenuSiteDataNone'), enabled: false }]
     site.push({
       label: entry ? l('siteMenuSiteDataSize').replace('%s', describe(entry)) : l('siteMenuSiteData'),

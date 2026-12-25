@@ -5,9 +5,9 @@ preload carries the messages, js/util/settings/settingsPreload.js).
   - Site Permissions: each site's kept choices (the sitePermissions setting, as the site menu sets them),
     each site's to forget, or all of them at once (Search's Forget choices).
   - Clear: Search's Sign out of everything (every cookie) and Cache.
-  - Site Data: as Brave's All sites, what each site keeps (size, cookies): the ten used most recently, and
-    Show all N sites › for every one (sorted, filtered), each site's (or each of its addresses') to delete,
-    or every site's.
+  - Site Data: as Brave's All sites, what each site keeps (size, cookies): the five used most recently, and
+    Show all N sites › unfolding the rest in place (as Search's rows unfold), a filter through every site,
+    each site's (or each of its addresses') to delete, or every site's.
 */
 (function () {
   const section = document.querySelector('[data-page="privacy"]')
@@ -136,39 +136,21 @@ preload carries the messages, js/util/settings/settingsPreload.js).
   // ---- Site Data ----
 
   /*
-  The card holds the ten sites used most recently; the filter looks through every site. Show all N sites ›
-  puts All Sites in Privacy's place (as Brave's All sites): every site, sorted by when it was last used, by
-  size or by name, filtered, with ‹ Privacy (or Escape) going back to where you were.
+  The card holds the five sites used most recently; the filter looks through every site. Show all N sites ›
+  unfolds the rest in place, in the same order, as Search's rows unfold (its chevron turning down); Show fewer
+  folds them away again.
   */
-  const LATEST = 10
+  const LATEST = 5
   const list = document.getElementById('site-data-list')
   const total = document.getElementById('site-data-total')
   const filter = document.getElementById('site-data-filter')
   const deleteAll = document.getElementById('site-data-delete-all')
-  const all = {
-    view: document.getElementById('site-data-all'),
-    list: document.getElementById('site-data-all-list'),
-    total: document.getElementById('site-data-all-total'),
-    count: document.getElementById('site-data-all-count'),
-    filter: document.getElementById('site-data-all-filter'),
-    deleteAll: document.getElementById('site-data-all-delete-all'),
-    back: document.getElementById('site-data-back')
-  }
   filter.placeholder = l('ssSiteDataFilter')
-  all.filter.placeholder = l('ssSiteDataFilter')
   let sites = null
-  let sortBy = 'recent'
+  let showingAll = false
   const open = new Set() // the sites whose addresses are shown
 
-  const sorters = {
-    recent: (a, b) => b.used - a.used || b.bytes - a.bytes || a.site.localeCompare(b.site),
-    size: (a, b) => b.bytes - a.bytes || b.cookies - a.cookies || a.site.localeCompare(b.site),
-    name: (a, b) => a.site.localeCompare(b.site)
-  }
-  const matching = function (wanted) {
-    wanted = wanted.trim().toLowerCase()
-    return sites.filter(s => !wanted || s.site.includes(wanted) || s.hosts.some(h => h.host.includes(wanted)))
-  }
+  const latestFirst = (a, b) => b.used - a.used || b.bytes - a.bytes || a.site.localeCompare(b.site)
   const emptyRow = function (text) {
     const row = el('div', 'row site-data-empty')
     row.appendChild(el('div', 'row-sub', text))
@@ -197,7 +179,8 @@ preload carries the messages, js/util/settings/settingsPreload.js).
       })
       control.appendChild(more)
     }
-    control.appendChild(trashButton(l('ssSiteDataDelete').replace('%s', s.site), () => remove(s.site)))
+    // the site's bin: every address under it
+    control.appendChild(trashButton(l('ssSiteDataDelete').replace('%s', s.site), () => remove(s.site, 'site')))
     row.appendChild(control)
     if (open.has(s.site)) {
       const hosts = el('div', 'row-extra site-data-hosts')
@@ -207,7 +190,8 @@ preload carries the messages, js/util/settings/settingsPreload.js).
         words.appendChild(el('span', 'site-data-host-name', h.host))
         words.appendChild(el('span', 'site-data-host-meta', describe(h)))
         line.appendChild(words)
-        line.appendChild(trashButton(l('ssSiteDataDelete').replace('%s', h.host), () => remove(h.host)))
+        // an address's bin: that address's alone (wikipedia.org's, not www.wikipedia.org's too)
+        line.appendChild(trashButton(l('ssSiteDataDelete').replace('%s', h.host), () => remove(h.host, 'host')))
         hosts.appendChild(line)
       })
       row.appendChild(hosts)
@@ -217,79 +201,34 @@ preload carries the messages, js/util/settings/settingsPreload.js).
 
   function render () {
     list.textContent = ''
-    all.list.textContent = ''
     if (!sites) return
-    const kept = size(sites.reduce((n, s) => n + s.bytes, 0))
-    total.textContent = l('ssSiteDataTotal').replace('%s', kept)
-    all.total.textContent = total.textContent
-    all.count.textContent = l('ssSiteDataAllCount').replace('%n', sites.length)
-    deleteAll.disabled = all.deleteAll.disabled = sites.length === 0
-
-    // the card: the latest ten, or (filtered) every site that matches
-    const wanted = filter.value.trim()
-    const shown = wanted ? matching(wanted).sort(sorters.recent) : sites.slice().sort(sorters.recent).slice(0, LATEST)
+    total.textContent = l('ssSiteDataTotal').replace('%s', size(sites.reduce((n, s) => n + s.bytes, 0)))
+    deleteAll.disabled = sites.length === 0
+    const wanted = filter.value.trim().toLowerCase()
+    const ordered = sites.slice().sort(latestFirst)
+    // filtered: every site that matches; otherwise the latest five, or all of them once unfolded
+    const shown = wanted
+      ? ordered.filter(s => s.site.includes(wanted) || s.hosts.some(h => h.host.includes(wanted)))
+      : (showingAll ? ordered : ordered.slice(0, LATEST))
     if (!shown.length) list.appendChild(emptyRow(l(sites.length ? 'ssSiteDataNoMatch' : 'ssSiteDataNone')))
     shown.forEach(s => list.appendChild(siteRow(s)))
     if (!wanted && sites.length > LATEST) {
-      const more = el('button', 'row site-data-show-all')
-      more.type = 'button'
-      more.appendChild(el('span', 'site-data-show-all-text', l('ssSiteDataShowAll').replace('%n', sites.length)))
+      const fold = el('button', 'row site-data-show-all' + (showingAll ? ' open' : ''))
+      fold.type = 'button'
+      fold.setAttribute('aria-expanded', showingAll ? 'true' : 'false')
+      fold.appendChild(el('span', 'site-data-show-all-text', showingAll ? l('ssSiteDataShowFewer') : l('ssSiteDataShowAll').replace('%n', sites.length)))
       const chevron = el('span', 'site-data-show-all-chevron')
       chevron.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6L15 12L9 18"/></svg>'
-      more.appendChild(chevron)
-      more.addEventListener('click', showAll)
-      list.appendChild(more)
-    }
-
-    // All Sites, while it's shown
-    if (!all.view.hidden) {
-      const every = matching(all.filter.value).sort(sorters[sortBy])
-      if (!every.length) all.list.appendChild(emptyRow(l(sites.length ? 'ssSiteDataNoMatch' : 'ssSiteDataNone')))
-      every.forEach(s => all.list.appendChild(siteRow(s)))
+      fold.appendChild(chevron)
+      fold.addEventListener('click', function () {
+        showingAll = !showingAll
+        render()
+        // folding away: the fold stays where the pointer is, rather than the page jumping
+        if (!showingAll) list.querySelector('.site-data-show-all').scrollIntoView({ block: 'nearest' })
+      })
+      list.appendChild(fold)
     }
   }
-
-  // the element Privacy scrolls in
-  const scroller = function () {
-    for (let node = section.parentElement; node; node = node.parentElement) {
-      const style = getComputedStyle(node)
-      if (/(auto|scroll)/.test(style.overflowY) && node.scrollHeight > node.clientHeight) return node
-    }
-    return document.scrollingElement
-  }
-  let returnTo = 0
-  function showAll () {
-    const box = scroller()
-    returnTo = box.scrollTop
-    all.view.hidden = false
-    section.classList.add('showing-all-sites')
-    render()
-    box.scrollTop = 0
-  }
-  function hideAll () {
-    if (all.view.hidden) return
-    all.view.hidden = true
-    section.classList.remove('showing-all-sites')
-    all.filter.value = ''
-    all.list.textContent = ''
-    scroller().scrollTop = returnTo
-  }
-  all.back.addEventListener('click', hideAll)
-  document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape' && !all.view.hidden) {
-      e.preventDefault()
-      hideAll()
-    }
-  })
-  // another section of Settings: back to Privacy itself, for when it's come back to
-  window.addEventListener('hashchange', function () {
-    if (location.hash !== '#privacy') hideAll()
-  })
-  document.getElementById('site-data-sort').addEventListener('change', function (e) {
-    sortBy = e.target.value
-    render()
-  })
-  all.filter.addEventListener('input', render)
 
   let loading = null
   function load () {
@@ -305,14 +244,12 @@ preload carries the messages, js/util/settings/settingsPreload.js).
     })
     return loading
   }
-  function remove (name) {
-    ask('remove', name).then(done => { if (done) load() }, () => {})
+  function remove (name, scope) {
+    ask('remove', { name, scope }).then(done => { if (done) load() }, () => {})
   }
-  const removeAll = function () {
+  deleteAll.addEventListener('click', function () {
     ask('removeAll').then(done => { if (done) load() }, () => {})
-  }
-  deleteAll.addEventListener('click', removeAll)
-  all.deleteAll.addEventListener('click', removeAll)
+  })
   filter.addEventListener('input', render)
 
   // counted when Privacy is first shown, and again whenever it's come back to
