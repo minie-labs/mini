@@ -102,22 +102,23 @@ const siteData = {
   },
 
   /*
-  A hidden page of the sites' session, its debugger asking Chromium how much each origin keeps; made when
-  first wanted, gone a minute after its last question.
+  A blank page of the sites' session, in no window, its debugger asking Chromium how much each origin keeps;
+  made when first wanted, gone a minute after its last question.
   */
   counter: null,
   counterTimer: null,
   usageOf: async function (origins) {
     if (!origins.length) return {}
-    if (!siteData.counter || siteData.counter.isDestroyed()) {
-      const win = new BrowserWindow({ show: false, width: 100, height: 100, webPreferences: { partition: siteData.partition, sandbox: true, javascript: false } })
-      await win.loadURL('about:blank').catch(() => {})
-      win.webContents.debugger.attach('1.3')
-      siteData.counter = win
+    // a view in no window: nothing to show, and no window for anything else to count
+    if (!siteData.counter || siteData.counter.webContents.isDestroyed()) {
+      const view = new WebContentsView({ webPreferences: { partition: siteData.partition, sandbox: true, javascript: false } })
+      await view.webContents.loadURL('about:blank').catch(() => {})
+      view.webContents.debugger.attach('1.3')
+      siteData.counter = view
     }
     clearTimeout(siteData.counterTimer)
     siteData.counterTimer = setTimeout(function () {
-      if (siteData.counter && !siteData.counter.isDestroyed()) siteData.counter.destroy()
+      if (siteData.counter && !siteData.counter.webContents.isDestroyed()) siteData.counter.webContents.close()
       siteData.counter = null
     }, 60 * 1000)
     const debug = siteData.counter.webContents.debugger
