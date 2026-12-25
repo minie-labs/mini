@@ -661,6 +661,63 @@
           </div>
         </div>
 
+        <!-- Site Permissions, Clear, Site Data: pages/settings/siteDataSettings.js, main/siteData.js -->
+        <div class="group">
+          <div class="group-title"><span class="i carbon:security"></span><span data-string="ssSitePermissionsGroup"></span></div>
+          <div class="card" id="site-permissions-card">
+            <div class="row" id="site-permissions-all">
+              <span class="row-icon i carbon:recently-viewed"></span>
+              <div class="row-text">
+                <div class="row-title" data-string="ssSitePermissionsAll"></div>
+                <div class="row-sub" data-string="ssSitePermissionsAllSub"></div>
+              </div>
+              <div class="row-control"><button type="button" class="pill-button" id="site-permissions-forget-all" data-string="ssSitePermissionsForgetAll"></button></div>
+            </div>
+            <div class="row-list" id="site-permissions-list"></div>
+          </div>
+        </div>
+
+        <div class="group">
+          <div class="group-title"><span class="i carbon:trash-can"></span><span data-string="ssClearGroup"></span></div>
+          <div class="card">
+            <div class="row">
+              <span class="row-icon i carbon:user-identification"></span>
+              <div class="row-text">
+                <div class="row-title" data-string="ssClearCookies"></div>
+                <div class="row-sub" data-string="ssClearCookiesSub"></div>
+              </div>
+              <div class="row-control"><button type="button" class="pill-button" id="clear-cookies" data-string="ssClearCookiesButton"></button></div>
+            </div>
+            <div class="row">
+              <span class="row-icon i carbon:document"></span>
+              <div class="row-text">
+                <div class="row-title" data-string="ssClearCache"></div>
+                <div class="row-sub" data-string="ssClearCacheSub"></div>
+              </div>
+              <div class="row-control"><button type="button" class="pill-button" id="clear-cache" data-string="ssClearCacheButton"></button></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="group">
+          <div class="group-title"><span class="i carbon:earth"></span><span data-string="ssSiteDataGroup"></span></div>
+          <div class="card" id="site-data-card">
+            <div class="row">
+              <span class="row-icon i carbon:earth"></span>
+              <div class="row-text">
+                <div class="row-title" id="site-data-total" data-string="ssSiteDataLoading"></div>
+                <div class="row-sub" data-string="ssSiteDataTotalSub"></div>
+              </div>
+              <div class="row-control"><button type="button" class="pill-button danger" id="site-data-delete-all" data-string="ssSiteDataDeleteAll"></button></div>
+            </div>
+            <div class="site-data-filter-row">
+              <span class="i carbon:search"></span>
+              <input type="text" id="site-data-filter" spellcheck="false" autocomplete="off" data-placeholder="ssSiteDataFilter" />
+            </div>
+            <div class="row-list" id="site-data-list"></div>
+          </div>
+        </div>
+
         <div class="group" id="proxy-settings-container">
           <div class="group-title"><span class="i carbon:network-3"></span><span data-string="ssProxyGroup"></span></div>
           <div class="card">
@@ -889,6 +946,7 @@
     <script src="settingsMotion.js"></script>
     <script src="settingsTooltip.js"></script>
     <script src="extensionsSettings.js"></script>
+    <script src="siteDataSettings.js"></script>
     <script src="aboutSettings.js"></script>
     <script src="whatsNewSettings.js"></script>
   </body>

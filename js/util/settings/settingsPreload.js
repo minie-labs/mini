@@ -63,3 +63,21 @@ if (window.location.toString().startsWith('mini://app/pages/settings/')) {
     window.postMessage({ message: 'updateState', state }, window.location.toString())
   })
 }
+
+/*
+Settings › Privacy › Site Permissions, Clear and Site Data (pages/settings/siteDataSettings.js): its requests go to
+main/siteData.js, which answers Mini's own Settings page only.
+*/
+if (window.location.toString().startsWith('mini://app/pages/settings/')) {
+  window.addEventListener('message', function (e) {
+    if (!e.origin.startsWith('mini://') || !e.data || e.data.message !== 'siteDataRequest') {
+      return
+    }
+    const { requestId, op, arg } = e.data
+    ipc.invoke('miniSiteData', op, arg).then(function (result) {
+      window.postMessage({ message: 'siteDataResult', requestId, result }, window.location.toString())
+    }, function (error) {
+      window.postMessage({ message: 'siteDataResult', requestId, error: String(error && error.message || error) }, window.location.toString())
+    })
+  })
+}
