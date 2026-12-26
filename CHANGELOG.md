@@ -8,6 +8,18 @@ gets its line when it's merged. When a version ships, the section takes its numb
 Mini is built on [Min](https://github.com/minbrowser/min); much of its design and behaviour follows
 Search's. What Mini had at its first version is listed by area under **Mini 1.0** below.
 
+## Unreleased
+
+### Added
+
+- Extensions get the rest of Chrome's APIs: side panel, tab groups, debugger, bookmarks, history, downloads, webRequest, omnibox, user scripts, text-to-speech, proxy and more.
+
+### Fixed
+
+- Claude in Chrome works: its toolbar button opens its side panel, and it can read and drive your tabs.
+- Native messaging no longer breaks on long or non-English messages.
+- A tab an extension opens is always a new tab, and two opening at once both open.
+
 ## Mini 0.1.0-rc.18 (26 December 2026)
 
 ### Highlights

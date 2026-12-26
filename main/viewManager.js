@@ -401,21 +401,38 @@ function createView (existingViewId, id, webPreferences, boundsString, events) {
 
   // Open a login prompt when site asks for http authentication
   view.webContents.on('login', (event, authenticationResponseDetails, authInfo, callback) => {
+    // an extension answering sign-ins (a proxy extension's credentials: main/extensionWebRequest.js) first
+    if (extensionWebRequest.subscriptions.size) {
+      event.preventDefault()
+      extensionWebRequest.authenticate(view.webContents, authenticationResponseDetails, authInfo).then(function (answer) {
+        if (answer && answer.authCredentials) callback(String(answer.authCredentials.username || ''), String(answer.authCredentials.password || ''))
+        else if (answer && answer.cancel) callback()
+        else askForLogin()
+      }, () => askForLogin())
+      return
+    }
     if (authInfo.scheme !== 'basic') { // Only for basic auth
       return
     }
     event.preventDefault()
-    var title = l('loginPromptTitle').replace('%h', authInfo.host)
-    createPrompt({
-      text: title,
-      values: [{ placeholder: l('username'), id: 'username', type: 'text' },
-        { placeholder: l('password'), id: 'password', type: 'password' }],
-      ok: l('dialogConfirmButton'),
-      cancel: l('dialogSkipButton')
-    }, function (result) {
-      // resend request with auth credentials
-      callback(result.username, result.password)
-    })
+    askForLogin()
+    function askForLogin () {
+      if (authInfo.scheme !== 'basic') {
+        callback()
+        return
+      }
+      var title = l('loginPromptTitle').replace('%h', authInfo.host)
+      createPrompt({
+        text: title,
+        values: [{ placeholder: l('username'), id: 'username', type: 'text' },
+          { placeholder: l('password'), id: 'password', type: 'password' }],
+        ok: l('dialogConfirmButton'),
+        cancel: l('dialogSkipButton')
+      }, function (result) {
+        // resend request with auth credentials
+        callback(result.username, result.password)
+      })
+    }
   })
 
   // show an "open in app" prompt for external protocols
@@ -590,8 +607,9 @@ function setView (id, senderContents) {
     windows.getState(win).selectedView = id
     windows.getState(win).paneViews = null
     miniPaneControls.refresh(win)
-    // every view but the browser's was taken off: the drag strip (main/miniDragStrip.js) and a toast up
-    // (main/miniToast.js) go back, on top
+    // every view but the browser's was taken off: the side panel (main/sidePanel.js: the new tab's own, or the
+    // one for every tab), the drag strip (main/miniDragStrip.js) and a toast up (main/miniToast.js) go back, on top
+    miniSidePanel.update(win)
     miniDragStrip.refresh(win)
     miniToast.raise(win)
     // the extensions' idea of the active tab follows (main/extensions.js)

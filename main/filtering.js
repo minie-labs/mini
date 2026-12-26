@@ -302,6 +302,7 @@ ipc.on('youtubeShieldAside', function (e) {
 
 function handleRequest (details, callback) {
   /* eslint-disable standard/no-callback-literal */
+  extensionWebRequest.observe('onBeforeRequest', details)
 
   // webContentsId may not exist if this request is a mainFrame or subframe
   let domain
@@ -422,8 +423,16 @@ function pageHost (webContentsId) {
 }
 
 function registerFiltering (ses) {
-  // only web requests come through here; the app's own pages, data: and blob: URLs never needed to
-  ses.webRequest.onBeforeRequest({ urls: ['http://*/*', 'https://*/*'] }, handleRequest)
+  // only web requests come through here; the app's own pages, data: and blob: URLs never needed to. And an
+  // extension's _favicon address (Chrome's site icons for extensions, main/extensionSystem.js): a session has
+  // only the one onBeforeRequest
+  ses.webRequest.onBeforeRequest({ urls: ['http://*/*', 'https://*/*', 'chrome-extension://*/_favicon/*'] }, function (details, callback) {
+    if (details.url.startsWith('chrome-extension://')) {
+      extensionSystem.favicon(details, callback)
+      return
+    }
+    handleRequest(details, callback)
+  })
 }
 
 app.whenReady().then(function () {

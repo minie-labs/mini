@@ -154,7 +154,9 @@ function downloadHandler (event, item, webContents) {
   }
 
   var savePathFilename
-  downloadFolders.place(item)
+  // an extension's download goes where it asked (main/extensionDownloads.js); every download, extensions see
+  if (!extensionDownloads.claim(item)) downloadFolders.place(item)
+  extensionDownloads.track(item, webContents)
   // the toast goes where the download came from: a small window's page, else the browser window
   // (main/miniSmallWindow.js)
   const toastWindow = (miniSmallWindow.of(webContents) || {}).win || sourceWindow
@@ -225,10 +227,12 @@ setInterval(function () {
 
 function listenForDownloadHeaders (ses) {
   ses.webRequest.onBeforeRedirect(function (details) {
+    extensionWebRequest.observe('onBeforeRedirect', details)
     redirectCache.push({ from: details.url, to: details.redirectURL, expiry: Date.now() + 5000 })
   })
 
   ses.webRequest.onHeadersReceived(function (details, callback) {
+    extensionWebRequest.observe('onHeadersReceived', details)
     if (details.resourceType === 'mainFrame' && details.responseHeaders) {
       let sourceWindow
       if (details.webContents) {

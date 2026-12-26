@@ -88,5 +88,8 @@
     "lint": "prettier --write **/**/*.css **/**/*.md **/**/*.html **/**/*.json && standard --fix js/**/*.js main/*.js | snazzy",
     "buildDmgBackground": "electron ./scripts/buildDmgBackground.js",
     "buildDmgLayout": "bun ./scripts/buildDmgLayout.js"
+  },
+  "patchedDependencies": {
+    "electron-chrome-extensions@4.10.0": "patches/electron-chrome-extensions@4.10.0.patch"
   }
 }

@@ -5,7 +5,9 @@ Extensions (Settings > Extensions), as Search has them: Chrome extensions, added
 extensions inside apps in Applications.
 
 electron-chrome-extensions gives them the chrome.* APIs Electron lacks (tabs, windows, the toolbar button
-and its popup); electron-chrome-web-store installs from the store and keeps them up to date. They run in
+and its popup), and Mini the rest of Chrome's (main/extensionAPI.js: side panel, tab groups, debugger,
+bookmarks, history, downloads, webRequest…); electron-chrome-web-store installs from the store and keeps them
+up to date. They run in
 the pages of the signed-in tasks (the shared 'persist:webcontent' session), and in a signed-out task's pages
 too; never in private tabs (see below).
 
@@ -90,12 +92,28 @@ const miniExtensions = {
   unpackedId: function (dir) {
     return crypto.createHash('sha256').update(path.resolve(dir)).digest('hex').slice(0, 32).split('').map(c => 'abcdefghijklmnop'[parseInt(c, 16)]).join('')
   },
-  // Chrome's APIs Electron hasn't (browser, chrome.identity: js/preload/extensionStandIns.js),
-  // in a session's extension workers and pages. Before the library's own preload, which freezes chrome
+  /*
+  Chrome's APIs Electron hasn't (js/preload/extensionStandIns.js, answered by main/extensionAPI.js), in a
+  session's extension workers and pages: run twice, before the library's own preload, which freezes chrome
+  once it has added its APIs to it (the namespaces Mini adds: tabGroups, sidePanel, debugger…), and after it
+  (what the library's own namespaces lack: tabs.captureVisibleTab, tabs.group…). The second is registered
+  once the library is (patches).
+  */
   standIns: function (ses) {
     const filePath = path.join(__dirname, 'js', 'preload', 'extensionStandIns.js')
     ses.registerPreloadScript({ id: 'mini-extension-stand-ins-worker', type: 'service-worker', filePath })
     ses.registerPreloadScript({ id: 'mini-extension-stand-ins-page', type: 'frame', filePath })
+    extensionAPI.watchWorkers(ses)
+    // an extension turned off or removed: its side panels and debugging go
+    ;(ses.extensions || ses).on('extension-unloaded', function (e, extension) {
+      miniSidePanel.closeFor(extension.id)
+      extensionTabs.detachAll(extension.id)
+    })
+  },
+  patches: function (ses) {
+    const filePath = path.join(__dirname, 'js', 'preload', 'extensionStandIns.js')
+    ses.registerPreloadScript({ id: 'mini-extension-patches-worker', type: 'service-worker', filePath })
+    ses.registerPreloadScript({ id: 'mini-extension-patches-page', type: 'frame', filePath })
   },
   /*
   chrome.identity.launchWebAuthFlow, for an extension that asks for identity: the page asked for, in a window of
@@ -639,7 +657,7 @@ const miniExtensions = {
     return windows.getCurrent() || windows.getAll()[0] || null
   },
   waitForNewView: async function (before) {
-    for (let i = 0; i < 60; i++) {
+    for (let i = 0; i < 160; i++) {
       const id = Object.keys(viewMap).find(k => !before.has(k))
       if (id && viewMap[id].webContents) {
         return viewMap[id].webContents
@@ -648,15 +666,28 @@ const miniExtensions = {
     }
     return null
   },
-  createTab: async function (details = {}) {
-    const win = miniExtensions.windowForTabs()
-    const before = new Set(Object.keys(viewMap))
-    sendIPCToWindow(win, 'addTab', { url: details.url || 'about:blank' })
-    const contents = await miniExtensions.waitForNewView(before)
-    if (!contents) {
-      throw new Error('The tab could not be opened')
-    }
-    return [contents, win]
+  /*
+  One at a time, and once the window's browser UI is there to make it: extensions opening tabs together (two
+  wallets each opening its welcome page as Mini starts) each took the other's new tab, or asked a window still
+  loading, and one got "The tab could not be opened".
+  */
+  tabQueue: Promise.resolve(),
+  createTab: function (details = {}) {
+    const run = miniExtensions.tabQueue.then(async function () {
+      const win = miniExtensions.windowForTabs()
+      if (!win) throw new Error('The tab could not be opened')
+      const ui = getWindowWebContents(win)
+      if (ui && ui.isLoading()) await new Promise(resolve => ui.once('did-finish-load', resolve))
+      const before = new Set(Object.keys(viewMap))
+      sendIPCToWindow(win, 'addTab', { url: details.url || 'about:blank', fromExtension: true })
+      const contents = await miniExtensions.waitForNewView(before)
+      if (!contents) {
+        throw new Error('The tab could not be opened')
+      }
+      return [contents, win]
+    })
+    miniExtensions.tabQueue = run.catch(() => {})
+    return run
   },
 
   initialize: async function () {
@@ -669,6 +700,8 @@ const miniExtensions = {
     miniExtensions.api = new ElectronChromeExtensions({
       session: miniExtensions.ses,
       createTab: miniExtensions.createTab,
+      // a tab's place, whether it's highlighted, and its group, as Mini has them (main/extensionTabs.js)
+      assignTabDetails: (details, contents) => extensionTabs.assignTabDetails(details, contents),
       // an extension asking for a tab to be shown (chrome.tabs.update). Not when Mini itself has just shown
       // one and is telling the library (selectTab, below): the library calls this then too, and acting
       // on that echo sent Mini back to the tab before, then on again, over and over (flickering, and
@@ -696,6 +729,8 @@ const miniExtensions = {
         return win
       }
     })
+    miniExtensions.patches(miniExtensions.ses)
+    miniExtensions.openPanelsOnClick()
     miniExtensions.keepMenus()
     miniExtensions.answerWorkers(miniExtensions.ses)
     // the extensions' icons in the tab bar (<browser-action-list>, in the browser UI's own session)
@@ -732,6 +767,31 @@ const miniExtensions = {
     }).catch(e => console.warn('Chrome Web Store support:', e.message))
 
     await miniExtensions.loadAll()
+  },
+  /*
+  An extension's toolbar button, clicked, when it has asked for its side panel to open on a click
+  (sidePanel.setPanelBehavior({ openPanelOnActionClick: true }), as Claude does) and has no pop-up: its panel
+  shows (or goes, if it's the one showing), and no onClicked, as in Chrome.
+  */
+  openPanelsOnClick: function () {
+    const action = miniExtensions.api && miniExtensions.api.api && miniExtensions.api.api.browserAction
+    if (!action || typeof action.activateClick !== 'function') return
+    const activateClick = action.activateClick.bind(action)
+    action.activateClick = function (details) {
+      try {
+        const ses = miniExtensions.ses
+        const extension = ses && (ses.extensions || ses).getExtension(details.extensionId)
+        const options = extension && extensionTabs.panelOptions.get(extension.id)
+        const tab = details.tabId >= 0 ? miniExtensions.api.ctx.store.getTabById(details.tabId) : miniExtensions.api.ctx.store.getActiveTabOfCurrentWindow()
+        if (options && options.openOnClick && extensionAPI.permitted(extension, 'sidePanel') && !(tab && action.getPopupUrl(extension.id, tab.id))) {
+          miniSidePanel.toggle(ses, extension, (tab && getWindowFromViewContents(tab)) || miniExtensions.windowForTabs())
+          return
+        }
+      } catch (e) {
+        console.warn('side panel on click', e.message)
+      }
+      return activateClick(details)
+    }
   },
   /*
   The items an extension puts in pages' menus (chrome.contextMenus) are made once, when it's installed

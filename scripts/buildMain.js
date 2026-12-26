@@ -50,13 +50,20 @@ const modules = [
   'main/permissionToast.js',
   'main/screenShare.js',
   'main/pageChrome.js',
+  'main/sidePanel.js',
   'main/extensions.js',
   'main/miniUpdater.js',
   'main/miniUpdated.js',
   'main/sessionCookies.js',
   'main/miniSmallWindow.js',
   'main/levelDBRead.js',
-  'main/siteData.js'
+  'main/siteData.js',
+  'main/extensionAPI.js',
+  'main/extensionTabs.js',
+  'main/extensionPlaces.js',
+  'main/extensionSystem.js',
+  'main/extensionWebRequest.js',
+  'main/extensionDownloads.js'
 ]
 
 function buildMain (options = {}) {

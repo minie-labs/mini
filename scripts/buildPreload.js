@@ -9,6 +9,7 @@ const modules = [
   'js/util/clickFocus.js',
   'js/preload/youtubeShield.js',
   'js/preload/userscripts.js',
+  'js/preload/extensionUserScripts.js',
   'js/preload/swipe.js',
   'js/preload/pageQuestions.js',
   'js/preload/screenShare.js',

@@ -153,6 +153,8 @@ function handleRequest (data, cb) {
     db.transaction('rw', db.places, function () {
       db.places.where('url').equals(pageData.url).first(function (item) {
         var isNewItem = false
+        // as it was, for extensions told what changed (main/extensionPlaces.js)
+        const before = item ? { title: item.title, isBookmarked: item.isBookmarked, tags: item.tags.slice() } : null
         if (!item) {
           isNewItem = true
           item = {
@@ -187,6 +189,12 @@ function handleRequest (data, cb) {
         }
 
         db.places.put(item)
+        ipcRenderer.send('placesChanged', {
+          kind: 'update',
+          before,
+          newVisit: !!flags.isNewVisit,
+          item: { url: item.url, title: item.title, isBookmarked: item.isBookmarked, tags: item.tags, lastVisit: item.lastVisit, visitCount: item.visitCount }
+        })
         if (isNewItem) {
           addToHistoryCache(item)
         } else {
@@ -210,7 +218,9 @@ function handleRequest (data, cb) {
   }
 
   if (action === 'deleteHistory') {
+    const gone = historyInMemoryCache.find(i => i.url === pageData.url)
     db.places.where('url').equals(pageData.url).delete()
+    ipcRenderer.send('placesChanged', { kind: 'delete', url: pageData.url, wasBookmarked: !!(gone && gone.isBookmarked), tags: gone ? gone.tags : [] })
 
     removeFromHistoryCache(pageData.url)
   }
@@ -220,6 +230,7 @@ function handleRequest (data, cb) {
       return item.isBookmarked === false
     }).delete().then(function () {
       loadHistoryInMemory()
+      ipcRenderer.send('placesChanged', { kind: 'deleteAll' })
     })
   }
 
