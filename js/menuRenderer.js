@@ -98,9 +98,10 @@ module.exports = {
       }
 
       // from outside Mini (a command line, a link): the tab you're on, if it's an empty one, rather than a
-      // new tab beside it (a window just opened, or a new task, has one)
+      // new tab beside it (a window just opened, or a new task, has one). Not an extension's (chrome.tabs.create):
+      // it's given the new tab it asked for, and one already there wasn't found as new
       var current = tabs.get(tabs.getSelected())
-      if (current && !current.url && !current.private) {
+      if (current && !current.url && !current.private && !data.fromExtension) {
         require('navbar/tabEditor.js').hide()
         webviews.update(current.id, data.url)
         return

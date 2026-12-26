@@ -198,6 +198,13 @@ the layer and the contents move while the tab's box stays put (tabBar.slideFrom)
 .tab-item.picked {
   color: var(--ink);
 }
+/* in a group an extension made (chrome.tabGroups: js/extensionTabs.js): its colour down the tab's edge */
+.tab-item.in-extension-group {
+  box-shadow: inset 3px 0 0 var(--extension-group-color);
+}
+body.tabs-top .tab-item.in-extension-group {
+  box-shadow: inset 0 -3px 0 var(--extension-group-color);
+}
 /* while a tab is dragged, a neighbour's contents sliding past never count as what's under the pointer */
 body.tabs-reordering .tab-item > * {
   pointer-events: none;

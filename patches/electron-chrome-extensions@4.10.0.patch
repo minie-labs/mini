@@ -1,0 +1,140 @@
+diff --git a/dist/cjs/index.js b/dist/cjs/index.js
+index a91ca8fd07194abb081e9bb35fad0060fefddf91..f3cc9ee20e176db4cd3516b442b7a0c07c27ca81 100644
+--- a/dist/cjs/index.js
++++ b/dist/cjs/index.js
+@@ -1798,7 +1798,11 @@ async function getConfigSearchPaths(application) {
+           "Google/Chrome/NativeMessagingHosts",
+           appJson
+         ),
+-        path2.join(import_electron6.app.getPath("userData"), "NativeMessagingHosts", appJson)
++        path2.join(import_electron6.app.getPath("userData"), "NativeMessagingHosts", appJson),
++        ...["Chromium", "Microsoft Edge", "BraveSoftware/Brave-Browser", "Arc/User Data", "Vivaldi"].map(
++          (dir) => path2.join(os.homedir(), "Library", "Application Support", dir, "NativeMessagingHosts", appJson)
++        ),
++        path2.join("/Library/Application Support/Chromium/NativeMessagingHosts", appJson)
+       ];
+       break;
+     case "linux":
+@@ -1849,14 +1853,28 @@ var NativeMessagingHost = class {
+     this.receiveExtensionMessage = (_event, message) => {
+       this.send(message);
+     };
++    this.buffered = Buffer.alloc(0);
+     this.receive = (data) => {
+-      const length = data.readUInt32LE(0);
+-      const message = JSON.parse(data.subarray(4, 4 + length).toString());
+-      d7("receive: %s", message);
+-      if (this.keepAlive && this.sender) {
+-        this.sender.send(`crx-native-msg-${this.connectionId}`, message);
+-      } else {
+-        this.resolveResponse?.(message);
++      // a message may come in pieces, or several in one: each is its length (4 bytes), then that many bytes
++      this.buffered = Buffer.concat([this.buffered, data]);
++      while (this.buffered.length >= 4) {
++        const length = this.buffered.readUInt32LE(0);
++        if (this.buffered.length < 4 + length) break;
++        const raw = this.buffered.subarray(4, 4 + length);
++        this.buffered = this.buffered.subarray(4 + length);
++        let message;
++        try {
++          message = JSON.parse(raw.toString("utf8"));
++        } catch (error) {
++          d7("receive: not JSON", error);
++          continue;
++        }
++        d7("receive: %s", message);
++        if (this.keepAlive && this.sender) {
++          this.sender.send(`crx-native-msg-${this.connectionId}`, message);
++        } else {
++          this.resolveResponse?.(message);
++        }
+       }
+     };
+     this.keepAlive = keepAlive;
+@@ -1934,11 +1952,11 @@ var NativeMessagingHost = class {
+       d7("send: pending");
+       return;
+     }
+-    const message = JSON.stringify(json);
+-    const buffer = Buffer.alloc(4 + message.length);
+-    buffer.writeUInt32LE(message.length, 0);
+-    buffer.write(message, 4);
+-    this.process.stdin.write(buffer);
++    // its length in bytes, not characters: any text beyond ASCII is longer
++    const message = Buffer.from(JSON.stringify(json), "utf8");
++    const header = Buffer.alloc(4);
++    header.writeUInt32LE(message.length, 0);
++    this.process.stdin.write(Buffer.concat([header, message]));
+   }
+   sendAndReceive(message) {
+     this.send(message);
+diff --git a/dist/esm/index.mjs b/dist/esm/index.mjs
+index 43929222572e4d6875cc192aca0750da79d8ff14..2fb9ff4f5fbc9cbaf44358ff8af996a139916e0d 100644
+--- a/dist/esm/index.mjs
++++ b/dist/esm/index.mjs
+@@ -1761,7 +1761,11 @@ async function getConfigSearchPaths(application) {
+           "Google/Chrome/NativeMessagingHosts",
+           appJson
+         ),
+-        path2.join(app2.getPath("userData"), "NativeMessagingHosts", appJson)
++        path2.join(app2.getPath("userData"), "NativeMessagingHosts", appJson),
++        ...["Chromium", "Microsoft Edge", "BraveSoftware/Brave-Browser", "Arc/User Data", "Vivaldi"].map(
++          (dir) => path2.join(os.homedir(), "Library", "Application Support", dir, "NativeMessagingHosts", appJson)
++        ),
++        path2.join("/Library/Application Support/Chromium/NativeMessagingHosts", appJson)
+       ];
+       break;
+     case "linux":
+@@ -1812,14 +1816,28 @@ var NativeMessagingHost = class {
+     this.receiveExtensionMessage = (_event, message) => {
+       this.send(message);
+     };
++    this.buffered = Buffer.alloc(0);
+     this.receive = (data) => {
+-      const length = data.readUInt32LE(0);
+-      const message = JSON.parse(data.subarray(4, 4 + length).toString());
+-      d7("receive: %s", message);
+-      if (this.keepAlive && this.sender) {
+-        this.sender.send(`crx-native-msg-${this.connectionId}`, message);
+-      } else {
+-        this.resolveResponse?.(message);
++      // a message may come in pieces, or several in one: each is its length (4 bytes), then that many bytes
++      this.buffered = Buffer.concat([this.buffered, data]);
++      while (this.buffered.length >= 4) {
++        const length = this.buffered.readUInt32LE(0);
++        if (this.buffered.length < 4 + length) break;
++        const raw = this.buffered.subarray(4, 4 + length);
++        this.buffered = this.buffered.subarray(4 + length);
++        let message;
++        try {
++          message = JSON.parse(raw.toString("utf8"));
++        } catch (error) {
++          d7("receive: not JSON", error);
++          continue;
++        }
++        d7("receive: %s", message);
++        if (this.keepAlive && this.sender) {
++          this.sender.send(`crx-native-msg-${this.connectionId}`, message);
++        } else {
++          this.resolveResponse?.(message);
++        }
+       }
+     };
+     this.keepAlive = keepAlive;
+@@ -1897,11 +1915,11 @@ var NativeMessagingHost = class {
+       d7("send: pending");
+       return;
+     }
+-    const message = JSON.stringify(json);
+-    const buffer = Buffer.alloc(4 + message.length);
+-    buffer.writeUInt32LE(message.length, 0);
+-    buffer.write(message, 4);
+-    this.process.stdin.write(buffer);
++    // its length in bytes, not characters: any text beyond ASCII is longer
++    const message = Buffer.from(JSON.stringify(json), "utf8");
++    const header = Buffer.alloc(4);
++    header.writeUInt32LE(message.length, 0);
++    this.process.stdin.write(Buffer.concat([header, message]));
+   }
+   sendAndReceive(message) {
+     this.send(message);

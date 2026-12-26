@@ -417,3 +417,14 @@ ipc.on('permissionGranted', function (e, permissionId) {
     }
   }
 })
+
+// whether you've turned this page's site down for notifications (js/preload/notifications.js: until you have,
+// the site reads them as not asked yet, as in Chrome, rather than refused)
+ipc.on('notificationsRefused', function (e) {
+  let refused = false
+  try {
+    const host = siteHost(e.sender, e.senderFrame && e.senderFrame.url)
+    refused = !!host && siteDecision(host, 'notifications') === 'deny'
+  } catch (err) {}
+  e.returnValue = refused
+})

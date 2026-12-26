@@ -97,6 +97,9 @@ const clientHintPlatform = process.platform === 'darwin' ? '"macOS"' : process.p
 
 function enableGoogleUASwitcher (ses) {
   ses.webRequest.onBeforeSendHeaders((details, callback) => {
+    // Do Not Track and referrers, as an extension may have set them (privacy.websites: main/extensionSystem.js)
+    extensionSystem.requestHeaders(details.requestHeaders)
+    extensionWebRequest.observe('onBeforeSendHeaders', details)
     if (!hasCustomUserAgent && sendsElectronUA(details.url)) {
       details.requestHeaders['User-Agent'] = newUserAgent + ' Electron/' + process.versions.electron
     }
