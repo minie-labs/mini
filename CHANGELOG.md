@@ -19,6 +19,7 @@ Search's. What Mini had at its first version is listed by area under **Mini 1.0*
 - Claude in Chrome works: its toolbar button opens its side panel, and it can read and drive your tabs.
 - Native messaging no longer breaks on long or non-English messages.
 - A tab an extension opens is always a new tab, and two opening at once both open.
+- Sites can ask to send notifications: they no longer think Mini blocks them before you've been asked.
 
 ## Mini 0.1.0-rc.18 (26 December 2026)
 
